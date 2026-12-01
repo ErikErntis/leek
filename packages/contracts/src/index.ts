@@ -185,3 +185,5 @@ export * from './site-content';
 export * from './work';
 
 export * from './work-catalog';
+
+export * from './events';

@@ -1,3 +1,5 @@
+import type { createEventListings } from './event-listings';
+import { eventActionSchema } from '@leek/contracts';
 import type { createWorkListings } from './work-listings';
 import { workActionSchema } from '@leek/contracts';
 import type { createSiteContent } from './site-content';
@@ -19,7 +21,7 @@ import { companySubmissionSchema, reviewDecisionSchema } from '@leek/contracts';
 import { CompanyError, type createCompanyService } from './company-service';
 import type { AuthHandler } from './app';
 
-export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType<typeof createCompanyService> | undefined, origins: string[], billing?: ReturnType<typeof createBilling>, profiles?: ReturnType<typeof createProfileService>, listings?: ReturnType<typeof createServiceListings>, products?: ReturnType<typeof createProductListings>, inbox?: ReturnType<typeof createInquiries>, site?: ReturnType<typeof createSiteContent>, work?: ReturnType<typeof createWorkListings>) {
+export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType<typeof createCompanyService> | undefined, origins: string[], billing?: ReturnType<typeof createBilling>, profiles?: ReturnType<typeof createProfileService>, listings?: ReturnType<typeof createServiceListings>, products?: ReturnType<typeof createProductListings>, inbox?: ReturnType<typeof createInquiries>, site?: ReturnType<typeof createSiteContent>, work?: ReturnType<typeof createWorkListings>, events?: ReturnType<typeof createEventListings>) {
   const routes = new Hono<{ Variables: { userId: string } }>();
   for (const path of ['/v1/my/*', '/v1/admin/*']) {
     routes.use(path, bodyLimit({ maxSize: path === '/v1/admin/*' ? 131072 : 32768 }));
@@ -171,6 +173,18 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     const input = reviewDecisionSchema.safeParse({ decision: body?.decision, note: body?.note });
     if (!input.success || !Number.isSafeInteger(body?.version) || body.version < 0) return c.json({ error: 'Kontrolli otsust, versiooni ja põhjendust.' }, 400);
     return c.json(await work.review(c.req.param('id'), body.version, input.data.decision, input.data.note));
+  });
+  routes.get('/v1/my/companies/:id/events',async c=>{
+    if(!events)return c.json({error:'Üritused pole seadistatud.'},503);
+    if(!validId(c.req.param('id')))return c.notFound();
+    return c.json(await events.own(c.get('userId'),c.req.param('id')));
+  });
+  routes.post('/v1/my/companies/:id/events',async c=>{
+    if(!events)return c.json({error:'Üritused pole seadistatud.'},503);
+    if(!validId(c.req.param('id')))return c.notFound();
+    const input=eventActionSchema.safeParse(await c.req.json().catch(()=>null));
+    if(!input.success)return c.json({error:input.error.issues[0]?.message??'Kontrolli ürituse andmeid.'},400);
+    return c.json(await events.save(c.get('userId'),c.req.param('id'),input.data));
   });
   routes.get('/v1/my/companies/:id/work', async c => {
     if (!work) return c.json({ error: 'Töökuulutused pole seadistatud.' }, 503);

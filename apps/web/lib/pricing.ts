@@ -39,10 +39,10 @@ export const pricingPlans: readonly PricingPlan[] = [
     serviceLimit: null,
     statistics: true,
     jobListings: false,
-    eventListings: false,
+    eventListings: true,
     featured: false,
     highlighted: true,
-    cta: 'Vali Kasvaja',
+    cta: 'Vali Edendaja',
   },
   {
     id: 'employer',

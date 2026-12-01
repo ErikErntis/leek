@@ -194,3 +194,15 @@ export const siteMedia = pgTable('site_media', {
  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
  createdAt: created(),
 });
+
+export const eventListings = pgTable('event_listings', {
+ id:uuid().primaryKey(), companyId:uuid('company_id').notNull().references(()=>companies.id,{onDelete:'cascade'}),
+ content:jsonb().$type<import('@leek/contracts').EventContent>().notNull(),
+ published:jsonb().$type<import('@leek/contracts').EventContent>(),
+ reviewState:text('review_state').$type<'draft'|'pending'|'approved'|'returned'>().notNull().default('draft'),
+ note:text().notNull().default(''), version:integer().notNull().default(0),
+ cancellationReason:text('cancellation_reason').notNull().default(''), cancelledAt:timestamp('cancelled_at',{withTimezone:true}),
+ submittedAt:timestamp('submitted_at',{withTimezone:true}), reviewedAt:timestamp('reviewed_at',{withTimezone:true}),
+ reviewedBy:uuid('reviewed_by').references(()=>users.id,{onDelete:'set null'}),
+ updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(), createdAt:created(),
+},table=>[index('event_listings_company_idx').on(table.companyId),index('event_listings_review_idx').on(table.reviewState,table.submittedAt)]);

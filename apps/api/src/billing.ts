@@ -9,7 +9,7 @@ type PaidSession = { id: string; payment_status?: string; amount_total?: number;
 type Database = ReturnType<typeof createDatabase>['db'];
 export const plans = [
   { id: 'free', name: 'Alustaja', amount: 0, features: ['Ettevõtte profiil', 'Üks teenus'] },
-  { id: 'visibility', name: 'Edendaja', amount: 5000, features: ['Piiramatult teenuseid', 'Statistika'] },
+  { id: 'visibility', name: 'Edendaja', amount: 5000, features: ['Piiramatult teenuseid', 'Statistika', 'Üritusekuulutused'] },
   { id: 'employer', name: 'Eestvedaja', amount: 15000, features: ['Piiramatult teenuseid', 'Statistika', 'Töö- ja üritusekuulutused', 'Esiletõstmine'] },
 ] as const;
 export const subscriptionId = (plan: Plan): 1 | 2 | 3 => plan === 'visibility' ? 2 : plan === 'employer' ? 3 : 1;

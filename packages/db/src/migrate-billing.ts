@@ -124,6 +124,17 @@ UPDATE jobs SET published_content = content, published_at = updated_at
 WHERE status = 'published' AND review_state = 'approved' AND published_content IS NULL;
 ALTER TABLE inquiries DROP CONSTRAINT IF EXISTS inquiries_kind_check;
 ALTER TABLE inquiries ADD CONSTRAINT inquiries_kind_check CHECK(kind IN ('product','fixed_service','service_quote','work_application'));
+CREATE TABLE IF NOT EXISTS event_listings (
+ id uuid PRIMARY KEY, company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+ content jsonb NOT NULL, published jsonb,
+ review_state text NOT NULL DEFAULT 'draft' CHECK(review_state IN ('draft','pending','approved','returned')),
+ note text NOT NULL DEFAULT '', version integer NOT NULL DEFAULT 0,
+ cancellation_reason text NOT NULL DEFAULT '', cancelled_at timestamptz,
+ submitted_at timestamptz, reviewed_at timestamptz, reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+ updated_at timestamptz NOT NULL DEFAULT now(), created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS event_listings_company_idx ON event_listings(company_id);
+CREATE INDEX IF NOT EXISTS event_listings_review_idx ON event_listings(review_state,submitted_at);
 CREATE TABLE IF NOT EXISTS portal_tickets (token_hash text PRIMARY KEY, cookie text NOT NULL, expires_at timestamptz NOT NULL);
 `;
 export async function migrateBilling() {
