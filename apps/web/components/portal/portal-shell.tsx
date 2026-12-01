@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { Brand } from '@leek/ui';
-import { ArrowUpRight, Building2, LayoutDashboard, Layers, Tags, BriefcaseBusiness, CalendarDays, Inbox } from 'lucide-react';
+import { ArrowUpRight, Building2, LayoutDashboard, Layers, Tags, BriefcaseBusiness, CalendarDays, Inbox, ChartNoAxesCombined } from 'lucide-react';
 import { LogoutButton } from '../auth/logout-button';
 import type { PortalCompany } from '../../lib/portal';
 
 const navigation = [
   ['Ülevaade', '/portaal', LayoutDashboard],
+  ['Statistika', '/portaal/statistika', ChartNoAxesCombined],
   ['Ettevõtte profiil', '/portaal/profiil', Building2],
   ['Teenused', '/portaal/teenused', Tags],
   ['Tooted', '/portaal/tooted', Tags],

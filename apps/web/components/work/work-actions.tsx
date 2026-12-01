@@ -9,7 +9,7 @@ export function WorkShare({ title }: { title: string }) {
    else { await navigator.clipboard.writeText(location.href); setMessage('Link kopeeritud.'); }
   } catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setMessage('Kopeeri kuulutuse link brauseri aadressiribalt.'); }
  }
- return <><button className="button secondary" type="button" onClick={share}><Share2 size={16} />Jaga kuulutust</button><span role="status" className="muted">{message}</span></>;
+ return <><button className="button secondary" type="button" data-activity="share" onClick={share}><Share2 size={16} />Jaga kuulutust</button><span role="status" className="muted">{message}</span></>;
 }
 export function WorkSort({ value }: { value: string }) {
  return <label className="work-sort">Sordi <select name="sort" defaultValue={value} onChange={event => event.currentTarget.form?.requestSubmit()}><option value="recent">Uuemad ees</option><option value="deadline">Tähtaeg lähemal</option></select></label>;

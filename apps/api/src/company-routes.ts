@@ -1,3 +1,5 @@
+import type { createListingActivity } from './listing-activity';
+import { activityFiltersSchema } from '@leek/contracts';
 import type { createEventListings } from './event-listings';
 import { adminEventCancelSchema, adminEventFiltersSchema, eventActionSchema } from '@leek/contracts';
 import type { createWorkListings } from './work-listings';
@@ -21,7 +23,7 @@ import { companySubmissionSchema, reviewDecisionSchema } from '@leek/contracts';
 import { CompanyError, type createCompanyService } from './company-service';
 import type { AuthHandler } from './app';
 
-export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType<typeof createCompanyService> | undefined, origins: string[], billing?: ReturnType<typeof createBilling>, profiles?: ReturnType<typeof createProfileService>, listings?: ReturnType<typeof createServiceListings>, products?: ReturnType<typeof createProductListings>, inbox?: ReturnType<typeof createInquiries>, site?: ReturnType<typeof createSiteContent>, work?: ReturnType<typeof createWorkListings>, events?: ReturnType<typeof createEventListings>) {
+export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType<typeof createCompanyService> | undefined, origins: string[], billing?: ReturnType<typeof createBilling>, profiles?: ReturnType<typeof createProfileService>, listings?: ReturnType<typeof createServiceListings>, products?: ReturnType<typeof createProductListings>, inbox?: ReturnType<typeof createInquiries>, site?: ReturnType<typeof createSiteContent>, work?: ReturnType<typeof createWorkListings>, events?: ReturnType<typeof createEventListings>, activity?: ReturnType<typeof createListingActivity>) {
   const routes = new Hono<{ Variables: { userId: string } }>();
   for (const path of ['/v1/my/*', '/v1/admin/*']) {
     routes.use(path, bodyLimit({ maxSize: path === '/v1/admin/*' ? 131072 : 32768 }));
@@ -72,6 +74,12 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     const input = inquiryActionSchema.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: 'Kontrolli vastuse andmeid.' }, 400);
     return c.json(await inbox.act(c.get('userId'), id, company, input.data));
+  });
+  routes.get('/v1/my/companies/:id/activity', async c => {
+    if (!activity) return c.json({ error: 'Statistika pole seadistatud.' }, 503);
+    const id = c.req.param('id');
+    if (!validId(id)) return c.notFound();
+    return c.json(await activity.report(c.get('userId'), id, activityFiltersSchema.parse(c.req.query())));
   });
   routes.get('/v1/my/portal', async c => {
     if (!billing) return c.json({ error: 'Portaal pole seadistatud.' }, 503);

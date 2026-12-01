@@ -7,11 +7,11 @@ export function InquiryContactActions({ portalHref, emailHref, signedIn, portalL
  portalLabel: string;
 }) {
  return <div className="inquiry-contact-actions">
-  <a className="button" href={portalHref}>
+  <a className="button" data-activity="inquiry" href={portalHref}>
    {signedIn ? portalLabel : 'Suhtle LEEKi portaalis'} <MessageCircle size={16} aria-hidden="true" />
   </a>
   {!signedIn && <p className="muted inquiry-signin-note">Logi sisse või loo kliendikonto, et vestlust alustada.</p>}
-  {emailHref && <a className="button secondary" href={emailHref}>
+  {emailHref && <a className="button secondary" data-activity="email" href={emailHref}>
    Saada e-kiri <Mail size={16} aria-hidden="true" />
   </a>}
  </div>;

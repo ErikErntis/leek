@@ -1,3 +1,4 @@
+import { ListingActivity } from '../../../components/listing-activity';
 import { notFound } from 'next/navigation';
 import { ArrowRight, MapPin, BriefcaseBusiness, CalendarDays } from 'lucide-react';
 import { companyDisplayName, publicProjection, jobDetails, workKinds, workLoads, workModes, workPayLabel, type Job } from '@leek/contracts';
@@ -29,11 +30,11 @@ export default async function JobDetail({ params }: Props) {
   if (/^[^@,;\s]+@[^@,;\s]+$/.test(email)) href = `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${encodeURIComponent(`Kandideerimine: ${job.title}`)}`;
  }
  const related = data.jobs.filter(j => j.id !== job.id).sort((a: Job, b: Job) => Number(jobDetails(b).category === c.category) - Number(jobDetails(a).category === c.category)).slice(0, 3);
- return <div className="container work-page work-detail-page">
+ return <ListingActivity kind="work" listingId={job.id} className="container work-page work-detail-page">
   <nav className="work-breadcrumb" aria-label="Asukoht lehel"><a href="/tookohad">Tööpakkumised</a><span>/</span><span>{c.category}</span><span>/</span><span>{job.title}</span></nav>
   <div className="work-detail-layout"><article>
    <header className="work-detail-heading"><span className="work-kind" data-kind={c.kind}>{workKinds[c.kind]}</span><h1>{job.title}</h1>
-    <div className="work-employer"><span className="work-company-logo">{company.logo ? <img src={company.logo} width={56} height={56} alt="" /> : name.slice(0, 2).toLocaleUpperCase('et')}</span><div><strong>{name}</strong><span>{job.municipality || 'Kaugtöö'}</span></div><a className="text-link" href={`/ettevotted/${company.slug}`}>Vaata ettevõtet ↗</a></div>
+    <div className="work-employer"><span className="work-company-logo">{company.logo ? <img src={company.logo} width={56} height={56} alt="" /> : name.slice(0, 2).toLocaleUpperCase('et')}</span><div><strong>{name}</strong><span>{job.municipality || 'Kaugtöö'}</span></div><a className="text-link" data-activity="profile" href={`/ettevotted/${company.slug}`}>Vaata ettevõtet ↗</a></div>
     <div className="work-meta"><span><BriefcaseBusiness size={16} />{workLoads[c.load]}</span><span><MapPin size={16} />{workModes[c.mode]}</span><span>{c.category}</span></div>
    </header>
    <section className="work-copy panel"><h2>Töö kirjeldus</h2><p>{job.description}</p>{c.requirements && <><h2>Ootame sinult</h2><p>{c.requirements}</p></>}{c.benefits && <><h2>Meie pakume</h2><p>{c.benefits}</p></>}
@@ -41,9 +42,9 @@ export default async function JobDetail({ params }: Props) {
    </section>
   </article><aside className="work-detail-aside"><section className="panel work-apply"><span className="eyebrow">{c.payMinCents === null && c.payMaxCents === null ? 'TASU' : 'BRUTOTASU'}</span><h2>{workPayLabel(c).replace(' bruto', '')}</h2>
    <dl>{[[<MapPin key="map" size={18} />, 'Asukoht', [job.municipality, c.address].filter(Boolean).join(', ') || 'Kaugtöö'], [<BriefcaseBusiness key="bag" size={18} />, 'Koormus', workLoads[c.load]], [null, 'Töökorraldus', workModes[c.mode]], [<CalendarDays key="date" size={18} />, 'Kandideerimise tähtaeg', date(job.expiresAt)]].map(([icon, label, value]) => <div key={String(label)}><dt>{icon}{label}</dt><dd>{value}</dd></div>)}</dl>
-   {href ? <a className="button" href={href} {...(c.contactMethod === 'url' && job.details ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{action}<ArrowRight size={17} /></a> : <p className="notice-panel">Kandideerimise kontakt puudub. Võta ühendust ettevõtte profiili kaudu.</p>}
+   {href ? <a className="button" data-activity={job.details && c.contactMethod === 'portal' ? 'apply_portal' : job.details && c.contactMethod === 'url' ? 'apply_external' : 'apply_email'} href={href} {...(c.contactMethod === 'url' && job.details ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{action}<ArrowRight size={17} /></a> : <p className="notice-panel">Kandideerimise kontakt puudub. Võta ühendust ettevõtte profiili kaudu.</p>}
    {href && <p className="muted">{hint}</p>}<WorkShare title={job.title} />
-  </section><section className="work-about"><h2>Tööandjast</h2><h3>{name}</h3><p>{company.tagline || company.description.slice(0, 200)}</p><a className="text-link" href={`/ettevotted/${company.slug}`}>Tutvu ettevõttega <ArrowRight size={16} /></a></section></aside></div>
+  </section><section className="work-about"><h2>Tööandjast</h2><h3>{name}</h3><p>{company.tagline || company.description.slice(0, 200)}</p><a className="text-link" data-activity="profile" href={`/ettevotted/${company.slug}`}>Tutvu ettevõttega <ArrowRight size={16} /></a></section></aside></div>
   {related.length > 0 && <section className="work-related"><h2>Vaata ka teisi võimalusi</h2><div>{related.map(j => <WorkCard key={j.id} job={j} company={data.companies.find(c => c.id === j.companyId)!} />)}</div></section>}
- </div>;
+ </ListingActivity>;
 }

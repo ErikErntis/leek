@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { ProductContent, PublicProfileInput, ServiceContent, ShopPlatform, SyncedProduct } from '@leek/contracts';
 import type { InquiryKind, InquirySide, InquirySnapshot, InquiryStatus } from '@leek/contracts';
-import { pgTable, uuid, text, timestamp, boolean, uniqueIndex, index, primaryKey, pgEnum, integer, bigint, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, boolean, uniqueIndex, index, primaryKey, pgEnum, date, integer, bigint, jsonb } from 'drizzle-orm/pg-core';
 export const publicationStatus = pgEnum('publication_status', ['draft','pending','published','rejected']);
 export const contentStatus = pgEnum('content_status', ['draft','pending','published','closed']);
 export const plan = pgEnum('plan', ['free','visibility','employer']);
@@ -206,3 +206,13 @@ export const eventListings = pgTable('event_listings', {
  reviewedBy:uuid('reviewed_by').references(()=>users.id,{onDelete:'set null'}),
  updatedAt:timestamp('updated_at',{withTimezone:true}).notNull().defaultNow(), createdAt:created(),
 },table=>[index('event_listings_company_idx').on(table.companyId),index('event_listings_review_idx').on(table.reviewState,table.submittedAt)]);
+
+export const listingActivity = pgTable('listing_activity', {
+ companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+ day: date().notNull(),
+ kind: text().$type<import('@leek/contracts').ActivityKind>().notNull(),
+ listingId: uuid('listing_id').notNull(),
+ title: text().notNull(),
+ action: text().$type<import('@leek/contracts').ActivityAction>().notNull(),
+ total: integer().notNull().default(1),
+}, table => [primaryKey({ columns: [table.companyId, table.day, table.kind, table.listingId, table.action] })]);

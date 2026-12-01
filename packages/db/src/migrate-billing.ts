@@ -135,6 +135,16 @@ CREATE TABLE IF NOT EXISTS event_listings (
 );
 CREATE INDEX IF NOT EXISTS event_listings_company_idx ON event_listings(company_id);
 CREATE INDEX IF NOT EXISTS event_listings_review_idx ON event_listings(review_state,submitted_at);
+CREATE TABLE IF NOT EXISTS listing_activity (
+ company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+ day date NOT NULL,
+ kind text NOT NULL CHECK (kind IN ('service','product','event','work')),
+ listing_id uuid NOT NULL,
+ title text NOT NULL,
+ action text NOT NULL,
+ total integer NOT NULL DEFAULT 1 CHECK (total > 0),
+ PRIMARY KEY (company_id, day, kind, listing_id, action)
+);
 CREATE TABLE IF NOT EXISTS portal_tickets (token_hash text PRIMARY KEY, cookie text NOT NULL, expires_at timestamptz NOT NULL);
 `;
 export async function migrateBilling() {

@@ -15,7 +15,7 @@ export function ServiceDetail({ service, company, listingId, signedIn = false, p
      {company.logo ? <img src={company.logo} alt="" width={42} height={42} /> : name.slice(0, 2).toLocaleUpperCase('et')}
     </span>
     <div>
-     {company.slug ? <a className="text-link" href={`/ettevotted/${company.slug}`}>{name}</a> : <strong>{name}</strong>}
+     {company.slug ? <a className="text-link" data-activity="profile" href={`/ettevotted/${company.slug}`}>{name}</a> : <strong>{name}</strong>}
      <p className="service-location"><MapPin size={14} aria-hidden="true" /> {getServiceAreas(service).join(', ')}</p>
     </div>
    </div>

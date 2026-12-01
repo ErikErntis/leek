@@ -1,3 +1,4 @@
+import { ListingActivity } from '../../../components/listing-activity';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { eventDateLabel, eventPriceLabel } from '@leek/contracts';
@@ -24,12 +25,12 @@ export default async function EventDetail({ params }: EventPageProps) {
  const [event, showEvents] = await Promise.all([getPublicEvent((await params).id), hasPublicEvents()]);
  if (!event) notFound();
  const { content, company, status } = event;
- return <div className={`container ${styles.page}`}>
+ return <ListingActivity kind="event" listingId={event.id} className={`container ${styles.page}`} enabled={status === 'upcoming'}>
   {showEvents && <a className="text-link" href="/uritused">← Kõik üritused</a>}
   <header className={styles.intro}>
    <span className="badge">{content.category}</span>
    <h1>{content.title}</h1>
-   <p>Korraldaja <a className="text-link" href={`/ettevotted/${company.slug}`}>{company.name}</a></p>
+   <p>Korraldaja <a className="text-link" data-activity="profile" href={`/ettevotted/${company.slug}`}>{company.name}</a></p>
   </header>
   {status === 'cancelled' && <p className={styles.notice}>Üritus on tühistatud.</p>}
   {status === 'ended' && <p className={styles.notice}>Üritus on lõppenud.</p>}
@@ -46,15 +47,15 @@ export default async function EventDetail({ params }: EventPageProps) {
      <div><dt>Sissepääs</dt><dd>{eventPriceLabel(content)}</dd></div>
     </dl>
     {status === 'upcoming' && <>
-     {content.externalUrl && content.participation !== 'none' && <a className="button" rel="external" href={content.externalUrl}>{content.participation === 'tickets' ? 'Vaata pileteid' : 'Registreeru'}</a>}
+     {content.externalUrl && content.participation !== 'none' && <a className="button" rel="external" data-activity={content.participation === 'tickets' ? 'tickets' : 'register'} href={content.externalUrl}>{content.participation === 'tickets' ? 'Vaata pileteid' : 'Registreeru'}</a>}
      {content.participation === 'none' && <p>Eelregistreerimine pole vajalik.</p>}
      {(content.contactEmail || content.contactPhone) && <div className={styles.contact}>
       <h2>Korraldaja kontakt</h2>
-      {content.contactEmail && <a className="text-link" href={`mailto:${content.contactEmail}`}>{content.contactEmail}</a>}
-      {content.contactPhone && <a className="text-link" href={`tel:${content.contactPhone.replace(/[^+\d]/g, '')}`}>{content.contactPhone}</a>}
+      {content.contactEmail && <a className="text-link" data-activity="email" href={`mailto:${content.contactEmail}`}>{content.contactEmail}</a>}
+      {content.contactPhone && <a className="text-link" data-activity="phone" href={`tel:${content.contactPhone.replace(/[^+\d]/g, '')}`}>{content.contactPhone}</a>}
      </div>}
     </>}
    </aside>
   </div>
- </div>;
+ </ListingActivity>;
 }

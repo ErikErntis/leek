@@ -18,7 +18,7 @@ export function ServiceOrderPanel({ service, listingId, email, signedIn = false 
   {packages.length > 0 ? <fieldset className="service-package-choices">
    <legend>Vali pakett</legend>
    {packages.map((item, index) => <label className="service-package-choice" key={item.id}>
-    <input type="radio" name={group} checked={selected?.id === item.id} onChange={() => setSelectedId(item.id)} />
+    <input type="radio" data-activity-change="package" name={group} checked={selected?.id === item.id} onChange={() => setSelectedId(item.id)} />
     <span>
      <strong>{item.title || `Pakett ${index + 1}`}</strong>
      {item.description && <span className="service-package-description">{item.description}</span>}

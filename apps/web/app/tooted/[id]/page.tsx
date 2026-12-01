@@ -1,3 +1,4 @@
+import { ListingActivity } from '../../../components/listing-activity';
 import { companyDisplayName } from '@leek/contracts';
 import { ProductBuyPanel } from '../../../components/product-buy-panel';
 import { getSession } from '../../../lib/session';
@@ -14,12 +15,12 @@ export default async function ProductPage({ params }: Props) {
  const product = await getPublicProduct((await params).id);
  const { content, company } = product;
  const signedIn = !product.linked && !content.shopUrl && Boolean(await getSession().catch(() => null));
- return <div className="container service-page">
+ return <ListingActivity kind="product" listingId={product.id} className="container service-page">
   <p className="service-breadcrumb"><a href="/tooted">Tooted</a> / {content.category}</p>
   <div className="service-detail-grid">
    <article className="service-detail">
     <h1 className="service-detail-title">{content.title}</h1>
-    <p><a className="text-link" href={`/ettevotted/${company.slug}`}>{companyDisplayName(company)}</a></p>
+    <p><a className="text-link" data-activity="profile" href={`/ettevotted/${company.slug}`}>{companyDisplayName(company)}</a></p>
     {content.photos.length > 0 && <div className="product-gallery">
      {content.photos.map((photo, index) => <img key={`${photo}-${index}`} src={photo} alt={`${content.title}, pilt ${index + 1}`}
       width={index ? 220 : 720} height={index ? 150 : 490} loading={index ? 'lazy' : 'eager'} referrerPolicy="no-referrer" />)}
@@ -28,5 +29,5 @@ export default async function ProductPage({ params }: Props) {
    </article>
    <ProductBuyPanel product={product} signedIn={signedIn} />
   </div>
- </div>;
+ </ListingActivity>;
 }
