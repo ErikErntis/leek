@@ -12,7 +12,7 @@
 .cardLink:focus-visible { outline-offset: -3px; }
 .cardLink:hover h2 { text-decoration: underline; }
 .cover, .coverPlaceholder { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.coverPlaceholder { display: grid; place-items: center; background: #e7efed; color: var(--petrol); }
+.coverPlaceholder { display: grid; place-items: center; background: var(--soft); color: var(--petrol); }
 .cardBody { padding: 18px; }
 .cardLabels { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; font-size: .875rem; }
 .cardBody h2 { font-size: 1.25rem; margin: 12px 0; overflow-wrap: anywhere; }

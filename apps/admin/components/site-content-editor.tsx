@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { siteContentFields, siteContentSchema, type SiteContent, type SiteContentDocument, type SiteContentKey } from '@leek/contracts';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { defaultSiteTheme, siteThemeLabels, siteThemeSchema, siteThemeStyle, siteContentFields, siteContentSchema, type SiteContent, type SiteContentDocument, type SiteContentKey, type SiteTheme } from '@leek/contracts';
 
 const groups = [...new Set(Object.values(siteContentFields).map(field => field.group))];
+const themeKeys = Object.keys(siteThemeLabels) as (keyof SiteTheme)[];
 const entries = Object.entries(siteContentFields) as [SiteContentKey, typeof siteContentFields[SiteContentKey]][];
 
 export function SiteContentEditor({ initial, siteUrl }: { initial: SiteContentDocument; siteUrl: string }) {
  const [content, setContent] = useState(initial.content);
+ const [theme, setTheme] = useState(initial.theme);
+ const [savedTheme, setSavedTheme] = useState(initial.theme);
  const [version, setVersion] = useState(initial.version);
  const [saved, setSaved] = useState(initial.content);
  const [errors, setErrors] = useState<Partial<Record<SiteContentKey, string>>>({});
@@ -17,7 +20,10 @@ export function SiteContentEditor({ initial, siteUrl }: { initial: SiteContentDo
  const [busy, setBusy] = useState(false);
  const [uploading, setUploading] = useState<SiteContentKey | null>(null);
  const working = useRef(false);
- const dirty = JSON.stringify(content) !== JSON.stringify(saved);
+ const dirty = JSON.stringify(content) !== JSON.stringify(saved) || themeKeys.some(key => theme[key] !== savedTheme[key]);
+ const previewStyle: CSSProperties & Record<`--${string}`, string> = siteThemeStyle(theme);
+ const validatedTheme = siteThemeSchema.safeParse(theme);
+ const themeErrors = !validatedTheme.success ? validatedTheme.error.flatten().fieldErrors : {};
 
  useEffect(() => {
   if (!dirty) return;
@@ -59,6 +65,8 @@ export function SiteContentEditor({ initial, siteUrl }: { initial: SiteContentDo
    const result = await response.json();
    if (!response.ok) throw new Error(result.error ?? 'Sisu laadimine ebaõnnestus.');
    const next = siteContentSchema.parse(result.content);
+   const nextTheme = siteThemeSchema.parse(result.theme ?? defaultSiteTheme);
+   setTheme(nextTheme); setSavedTheme(nextTheme);
    setContent(next); setSaved(next); setVersion(result.version);
    setConflict(false); setErrors({}); setFailure(''); setMessage('Värske versioon laaditud.');
   } catch (error) { setFailure(error instanceof Error ? error.message : 'Sisu laadimine ebaõnnestus.'); }
@@ -68,6 +76,13 @@ export function SiteContentEditor({ initial, siteUrl }: { initial: SiteContentDo
  async function save(event: FormEvent) {
   event.preventDefault();
   if (working.current) return;
+  if (!validatedTheme.success) {
+   setFailure('Kontrolli värvide kontrasti.');
+   const field = document.getElementById('site-theme-' + validatedTheme.error.issues[0]?.path[0]?.toString());
+   field?.closest('details')?.setAttribute('open', '');
+   field?.focus();
+   return;
+  }
   const parsed = siteContentSchema.safeParse(content);
   if (!parsed.success) {
    const fields: Partial<Record<SiteContentKey, string>> = {};
@@ -84,13 +99,15 @@ export function SiteContentEditor({ initial, siteUrl }: { initial: SiteContentDo
   setBusy(true); setFailure(''); setMessage('');
   try {
    const response = await fetch('/api/settings/site-content', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, content: parsed.data }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, content: parsed.data, theme: validatedTheme.data }),
     signal: AbortSignal.timeout(25000),
    });
    const result = await response.json();
    if (response.status === 409) setConflict(true);
    if (!response.ok) throw new Error(result.error ?? 'Sisu salvestamine ebaõnnestus.');
    const next = siteContentSchema.parse(result.content);
+   const nextTheme = siteThemeSchema.parse(result.theme ?? defaultSiteTheme);
+   setTheme(nextTheme); setSavedTheme(nextTheme);
    setContent(next); setSaved(next); setVersion(result.version); setConflict(false); setErrors({});
    setMessage('Muudatused salvestatud ja avaldatud.');
   } catch (error) { setFailure(error instanceof Error ? error.message : 'Sisu salvestamine ebaõnnestus.'); }
@@ -99,6 +116,35 @@ export function SiteContentEditor({ initial, siteUrl }: { initial: SiteContentDo
 
  return <form className="site-editor" onSubmit={save} noValidate>
   <fieldset disabled={busy || uploading !== null}>
+   <details className="panel site-editor-section">
+    <summary>Värvid</summary>
+    <div className="site-theme-editor">
+     <div className="site-theme-controls">
+      {themeKeys.map(key => <div className="site-theme-field" key={key}>
+       <label htmlFor={`site-theme-${key}`}>{siteThemeLabels[key]}</label>
+       <div>
+        <input id={`site-theme-${key}`} type="color" value={theme[key]}
+         aria-invalid={Boolean(themeErrors[key]?.length)} aria-describedby={themeErrors[key]?.length ? `site-theme-${key}-error` : undefined}
+         onChange={event => {
+          setTheme({ ...theme, [key]: event.target.value });
+          setMessage(''); setFailure('');
+         }} />
+        <code>{theme[key].toUpperCase()}</code>
+       </div>
+       {themeErrors[key]?.[0] && <p id={`site-theme-${key}-error`} className="site-editor-error">{themeErrors[key][0]}</p>}
+      </div>)}
+      <button className="text-link" type="button" disabled={themeKeys.every(key => theme[key] === defaultSiteTheme[key])} onClick={() => { setTheme(defaultSiteTheme); setMessage(''); setFailure(''); }}>
+       Taasta vaikevärvid
+      </button>
+     </div>
+     <div className="site-theme-preview" style={previewStyle}>
+      <h2>Värvide eelvaade</h2>
+      <p>Avasta Loode-Eesti ettevõtted ja nende teenused.</p>
+      <span className="site-theme-preview-link">Vaata ettevõtteid</span>
+      <span className="site-theme-preview-button">Otsi ettevõtteid</span>
+     </div>
+    </div>
+   </details>
    {groups.map((group, index) => <details className="panel site-editor-section" key={group} open={index === 0 || undefined}>
     <summary>{group}</summary>
     <div className="site-editor-fields">

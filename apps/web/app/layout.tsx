@@ -1,5 +1,6 @@
-import { getSiteContent } from '../lib/site-content';
+import { getSiteSettings } from '../lib/site-content';
 import type { Metadata } from 'next';
+import { siteThemeStyle } from '@leek/contracts';
 import { Footer, DemoNotice } from '@leek/ui';
 import '@leek/ui/styles.css';
 import './theme.css';
@@ -22,12 +23,13 @@ export const metadata: Metadata = {
 };
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const content = await getSiteContent();
+  const { content, theme } = await getSiteSettings();
   return (
     <html lang="et">
       <body>
         <a href="#main" className="skip-link">Liigu põhisisu juurde</a>
         <SiteChrome
+          themeStyle={siteThemeStyle(theme)}
           header={<>{process.env.DEMO_MODE === 'true' && <DemoNotice />}<SiteHeader /></>}
           footer={<Footer content={content} description={content.footerDescription} copyright={content.footerCopyright} signature={content.footerSignature} />}
         >

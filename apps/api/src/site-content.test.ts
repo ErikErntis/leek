@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import sharp from 'sharp';
-import { defaultSiteContent } from '@leek/contracts';
+import { defaultSiteContent, defaultSiteTheme, siteThemeStyle } from '@leek/contracts';
 import * as schema from '@leek/db/schema';
 import { billingMigration } from '../../../packages/db/src/migrate-billing';
 import { createApp, type AuthHandler } from './app';
@@ -65,8 +65,15 @@ test('site editor authorizes admins, publishes atomically, detects conflicting e
   const defaults = await (await request()).json();
   assert.equal(defaults.version, 0);
   assert.deepEqual(defaults.content, defaultSiteContent);
+  assert.deepEqual(defaults.theme, defaultSiteTheme);
   const content = { ...defaults.content, heroTitle: 'Muudetud pealkiri', bannerVisible: false };
-  const update = { version: 0, content };
+  const theme = { primary: '#30306B', accent: '#102040', background: '#F8F4ED' };
+  const update = { version: 0, content, theme };
+  for (const invalid of [
+   { ...theme, primary: '#eeeeee' },
+   { ...theme, background: '#000000' },
+   { ...theme, accent: '#102040;display:none' },
+  ]) assert.equal((await request({ ...update, theme: invalid })).status, 400);
   assert.equal((await request(update, 'member')).status, 403);
   assert.equal((await request(update, 'admin', 'https://foreign.test')).status, 403);
   for (const invalid of [
@@ -80,6 +87,11 @@ test('site editor authorizes admins, publishes atomically, detects conflicting e
   assert.equal(publicPage.version, 1);
   assert.equal(publicPage.content.heroTitle, content.heroTitle);
   assert.equal(publicPage.content.bannerVisible, false);
+  assert.equal(publicPage.content.theme, undefined);
+  const savedTheme = { primary: '#30306b', accent: '#102040', background: '#f8f4ed' };
+  assert.deepEqual(publicPage.theme, savedTheme);
+  assert.equal(siteThemeStyle(publicPage.theme)['--on-accent'], '#ffffff');
+  assert.equal(siteThemeStyle(defaultSiteTheme)['--on-accent'], '#073b4c');
 
   const png = await sharp({ create: { width: 120, height: 90, channels: 3, background: 'white' } }).png().toBuffer();
   const upload = (cookie: string, bytes = png) => app.request('/v1/admin/site-images', {
@@ -102,6 +114,10 @@ test('site editor authorizes admins, publishes atomically, detects conflicting e
   assert.equal((await request({ version: 2, content })).status, 200);
   assert.equal((await app.request(mediaPath)).status, 404);
   assert.equal((await request({ version: 3, content: { ...content, heroImage: '/api/site-media/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' } })).status, 400);
-  assert.equal((await site.read()).version, 3);
+  const latest = await site.read();
+  assert.equal(latest.version, 3);
+  assert.deepEqual(latest.theme, savedTheme);
+  assert.equal((await request({ version: 3, content, theme: defaultSiteTheme })).status, 200);
+  assert.deepEqual((await site.read()).theme, defaultSiteTheme);
  } finally { storage.close(); await client.close(); }
 });

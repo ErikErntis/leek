@@ -1,7 +1,7 @@
 import type { createEventListings } from './event-listings';
 import type { createWorkListings } from './work-listings';
 import type { createSiteContent } from './site-content';
-import { defaultSiteContent } from '@leek/contracts';
+import { defaultSiteContent, defaultSiteTheme } from '@leek/contracts';
 import type { createInquiries } from './inquiries';
 import type { createProductListings } from './product-listings';
 import type { createServiceListings } from './service-listings';
@@ -48,7 +48,7 @@ export function createApp(repository: Repository, origins: string[] = [], auth?:
  app.get('/health',async c=>{try {await repository.check();return c.json({status:'ok'});}catch{return c.json({status:'unavailable'},503);}});
  app.get('/v1/site-content', async c => {
   c.header('Cache-Control', 'no-store');
-  return c.json(site ? await site.read() : { version: 0, content: defaultSiteContent });
+  return c.json(site ? await site.read() : { version: 0, content: defaultSiteContent, theme: defaultSiteTheme });
  });
  app.get('/v1/public',async c=>c.json(publicProjection(await repository.readPublic())));
  app.get('/v1/companies',async c=>{const q=directoryQuerySchema.safeParse(c.req.query());if(!q.success)return c.json({error:'Vigased otsinguparameetrid'},400);const data=publicProjection(await repository.readPublic());return c.json({items:filterCompanies(data.companies,q.data),source:data.source});});

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { siteThemeSchema, type SiteTheme } from './site-theme';
+export * from './site-theme';
 
 export const siteContentFields = {
  heroVisible: { group: 'Avalehe hero', label: 'Näita hero plokki', kind: 'toggle', initial: true },
@@ -100,5 +102,6 @@ export const defaultSiteContent = Object.fromEntries(
 export const siteContentSaveSchema = z.object({
  version: z.number().int().min(0),
  content: siteContentSchema,
+ theme: siteThemeSchema.optional(),
 }).strict();
-export type SiteContentDocument = { version: number; content: SiteContent };
+export type SiteContentDocument = { version: number; content: SiteContent; theme: SiteTheme };

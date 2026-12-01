@@ -183,7 +183,7 @@ export const inquiryOffers = pgTable('inquiry_offers', {
 
 export const siteSettings = pgTable('site_settings', {
  id: text().primaryKey(),
- content: jsonb().$type<import('@leek/contracts').SiteContent>().notNull(),
+ content: jsonb().$type<import('@leek/contracts').SiteContent & { theme?: import('@leek/contracts').SiteTheme }>().notNull(),
  version: integer().notNull().default(1),
  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

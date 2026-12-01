@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { WorkspaceShell } from '@leek/ui';
-import { siteContentSchema, type SiteContentDocument } from '@leek/contracts';
+import { defaultSiteTheme, siteContentSchema, siteThemeSchema, type SiteContentDocument } from '@leek/contracts';
 import { SiteContentEditor } from '../../../components/site-content-editor';
 import './editor.css';
 
@@ -16,6 +16,7 @@ export default async function EditSite() {
  if (!response.ok) throw new Error('Lehe sisu ei saanud laadida.');
  const initial = await response.json() as SiteContentDocument;
  initial.content = siteContentSchema.parse(initial.content);
+ initial.theme = siteThemeSchema.parse(initial.theme ?? defaultSiteTheme);
  return <WorkspaceShell kind="admin" active="/satted" demo={false} siteUrl={process.env.SITE_URL}>
   <a className="text-link" href="/satted">← Sätted</a>
   <div className="workspace-heading"><div><h1>Muuda lehte</h1><p>Salvestatud muudatused ilmuvad kohe avalikul lehel.</p></div></div>

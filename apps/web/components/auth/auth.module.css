@@ -66,9 +66,9 @@
 .error { color: #a14932; }
 .hint { color: #5d7579; }
 .errorSummary { margin: 0; color: #a14932; background: #fbfaed; padding: 11px 12px; border-radius: 5px; font-size: 12px; }
-.submit { width: 100%; min-height: 49px; margin-top: 4px; padding: 12px 18px; display: flex; align-items: center; justify-content: center; gap: 15px; border: 1px solid var(--orange, #fff064); border-radius: 6px; background: var(--orange, #fff064); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 120ms ease; }
+.submit { width: 100%; min-height: 49px; margin-top: 4px; padding: 12px 18px; display: flex; align-items: center; justify-content: center; gap: 15px; border: 1px solid var(--orange, #fff064); border-radius: 6px; background: var(--orange, #fff064); color: var(--on-accent, var(--ink)); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 120ms ease; }
 .submit:hover { background: var(--orange-dark, #ebd94b); border-color: var(--orange-dark, #ebd94b); }
-.submit:focus-visible { outline: 2px solid var(--orange-dark, #ebd94b); outline-offset: 3px; }
+.submit:focus-visible { outline: 2px solid var(--petrol); outline-offset: 3px; }
 .submit:disabled { opacity: .6; cursor: default; }
 .validNotice { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border-radius: 6px; background: #e9f2f3; color: #435f63; font-size: 12px; line-height: 1.7; }
 .validNotice svg { flex-shrink: 0; margin-top: 2px; }

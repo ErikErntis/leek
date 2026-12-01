@@ -1,7 +1,7 @@
 .actions { display: flex; align-items: center; gap: 18px; margin-left: auto; }
 .login { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; color: var(--ink, #073b4c); font-size: 13px; white-space: nowrap; }
 .login:hover { color: var(--petrol); }
-.join { display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 42px; padding: 10px 18px; border: 1px solid var(--orange, #fff064); border-radius: 7px; background: var(--orange, #fff064); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 120ms ease; }
+.join { display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 42px; padding: 10px 18px; border: 1px solid var(--orange, #fff064); border-radius: 7px; background: var(--orange, #fff064); color: var(--on-accent, var(--ink)); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 120ms ease; }
 .join:hover { background: var(--orange-dark, #ebd94b); border-color: var(--orange-dark, #ebd94b); }
 @media (max-width: 650px) {
   .actions { gap: 8px; }
@@ -21,6 +21,6 @@
 }
 
 .logout { display: inline-flex; align-items: center; min-height: 44px; border: 0; padding: 8px; background: transparent; color: #405255; font: inherit; font-size: 12px; cursor: pointer; }
-.logout:focus-visible { outline: 2px solid #005b63; outline-offset: 2px; border-radius: 4px; }
+.logout:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 4px; }
 .logout:disabled { opacity: .6; cursor: default; }
 .logoutError { display: block; max-width: 190px; font-size: 11px; line-height: 1.6; color: #a14932; }

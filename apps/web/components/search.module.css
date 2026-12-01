@@ -51,7 +51,7 @@
   border: 1px solid var(--orange, #fff064);
   border-radius: 8px;
   background: var(--orange, #fff064);
-  color: var(--ink);
+  color: var(--on-accent, var(--ink));
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -61,7 +61,7 @@
 }
 .submit > span { display: flex; }
 .submit:hover { background: var(--orange-dark, #ebd94b); border-color: var(--orange-dark, #ebd94b); }
-.submit:focus-visible { outline: 2px solid var(--orange-dark, #ebd94b); outline-offset: 3px; }
+.submit:focus-visible { outline: 2px solid var(--petrol); outline-offset: 3px; }
 
 @media (max-width: 1000px) {
   .form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

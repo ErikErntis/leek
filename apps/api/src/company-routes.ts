@@ -266,8 +266,8 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
   routes.post('/v1/admin/site-content', async c => {
     if (!site) return c.json({ error: 'Lehe sisu pole seadistatud.' }, 503);
     const input = siteContentSaveSchema.safeParse(await c.req.json().catch(() => null));
-    if (!input.success) return c.json({ error: 'Kontrolli lehe välju, linke ja pilte.' }, 400);
-    return c.json(await site.save(c.get('userId'), input.data.version, input.data.content));
+    if (!input.success) return c.json({ error: 'Kontrolli lehe välju, värve, linke ja pilte.' }, 400);
+    return c.json(await site.save(c.get('userId'), input.data.version, input.data.content, input.data.theme));
   });
   routes.get('/v1/admin/access', c => c.json({ role: 'admin' }));
   routes.get('/v1/admin/companies', async c => {
