@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { companies, companyMedia, eventListings, memberships, type createDatabase } from '@leek/db';
-import { canManageEvents, companyDisplayName, eventCatalogPageSize, eventInstant, eventSubmitSchema, type CompanyEvent, type EventAction, type EventCatalogFilters, type EventReviewQueue, type PublicEvent, type PublicEventCatalog } from '@leek/contracts';
+import { adminEventPageSize, canManageEvents, companyDisplayName, eventCatalogPageSize, eventInstant, eventSubmitSchema, type CompanyEvent, type EventAction, type EventCatalogFilters, type AdminEventFilters, type AdminEventList, type PublicEvent, type PublicEventCatalog } from '@leek/contracts';
 import { CompanyError } from './company-service';
 type Database = ReturnType<typeof createDatabase>['db'];
 type Row = typeof eventListings.$inferSelect;
@@ -18,6 +18,22 @@ const endEarlier = sql`(${endStandard} - INTERVAL '1 hour')`;
 // PostgreSQL picks standard time in the autumn overlap. Use the first occurrence, as in eventInstant.
 const end = sql`CASE WHEN (${endEarlier} AT TIME ZONE 'Europe/Tallinn') = ${endLocal} THEN ${endEarlier} ELSE ${endStandard} END`;
 
+const notCancelled = isNull(eventListings.cancelledAt);
+const activeEvent = sql`${end} > CURRENT_TIMESTAMP`;
+const liveEvent = sql<boolean>`coalesce((${publishedEvent} AND ${notCancelled} AND ${activeEvent}), false)`;
+const adminEventConditions = {
+ pending: and(notCancelled, eq(eventListings.reviewState, 'pending')),
+ published: liveEvent,
+ returned: and(notCancelled, eq(eventListings.reviewState, 'returned')),
+ draft: and(notCancelled, eq(eventListings.reviewState, 'draft')),
+ ended: and(notCancelled, sql`${end} <= CURRENT_TIMESTAMP`),
+ cancelled: isNotNull(eventListings.cancelledAt),
+ all: undefined,
+};
+const eventCancellation = (now: Date, reason: string) => ({
+ cancelledAt: now, cancellationReason: reason, reviewState: 'draft' as const, submittedAt: null,
+});
+
 export function createEventListings(db:Database) {
  const ownership = (userId:string,companyId:string) => db.select({company:companies}).from(companies).innerJoin(memberships,eq(companies.id,memberships.companyId))
   .where(and(eq(companies.id,companyId),eq(memberships.userId,userId),eq(memberships.role,'owner')));
@@ -31,9 +47,7 @@ export function createEventListings(db:Database) {
  return {
   async catalog(filters: EventCatalogFilters): Promise<PublicEventCatalog> {
    const rows = await publicSelection().where(and(
-    publishedEvent,
-    isNull(eventListings.cancelledAt),
-    sql`${end} > CURRENT_TIMESTAMP`,
+    liveEvent,
     filters.category ? sql`${eventListings.published}->>'category' = ${filters.category}` : undefined,
     filters.municipality ? sql`${eventListings.published}->>'municipality' = ${filters.municipality}` : undefined,
     filters.q ? sql`strpos(lower(concat_ws(' ',
@@ -60,15 +74,33 @@ export function createEventListings(db:Database) {
    };
    return { id: row.id, content, company: { slug: row.company.slug, name: companyDisplayName(row.company) }, status };
   },
-  async queue(offset: number): Promise<EventReviewQueue> {
-   const rows = await db.select({ listing: eventListings, company: publicEventCompany })
+  async adminList({ status, q, offset }: AdminEventFilters): Promise<AdminEventList> {
+   const rows = await db.select({ listing: eventListings, company: publicEventCompany, isPublic: liveEvent })
     .from(eventListings).innerJoin(companies, eq(companies.id, eventListings.companyId))
-    .where(and(eq(eventListings.reviewState, 'pending'), isNull(eventListings.cancelledAt)))
-    .orderBy(asc(eventListings.submittedAt), asc(eventListings.id)).limit(41).offset(offset);
+    .where(and(
+     adminEventConditions[status],
+     q ? sql`strpos(lower(concat_ws(' ', ${eventListings.content}->>'title',
+      ${eventListings.published}->>'title', ${companies.name}, ${companies.brandName})), lower(${q})) > 0` : undefined,
+    ))
+    .orderBy(status === 'pending' ? asc(eventListings.submittedAt) : desc(eventListings.updatedAt), asc(eventListings.id))
+    .limit(adminEventPageSize + 1).offset(offset);
    return {
-    items: rows.slice(0, 40).map(({ listing, company }) => ({ listing: ownEvent(listing), companyName: companyDisplayName(company) })),
-    hasMore: rows.length > 40,
+    items: rows.slice(0, adminEventPageSize).map(({ listing, company, isPublic }) => ({
+     listing: ownEvent(listing), companyName: companyDisplayName(company), companyId: listing.companyId, isPublic,
+    })),
+    hasMore: rows.length > adminEventPageSize,
    };
+  },
+  async cancelPublished(id: string, version: number, reason: string) {
+   const now = new Date();
+   const [updated] = await db.update(eventListings).set({
+    ...eventCancellation(now, reason), updatedAt: now, version: version + 1,
+   }).where(and(
+    eq(eventListings.id, id), eq(eventListings.version, version), notCancelled,
+    isNotNull(eventListings.published), activeEvent,
+   )).returning();
+   if (!updated) throw new CompanyError(409, 'Üritus on vahepeal muutunud või seda ei saa tühistada. Värskenda nimekirja.');
+   return ownEvent(updated);
   },
   async review(id: string, version: number, reviewerId: string, decision: 'approve' | 'reject', note: string) {
    return db.transaction(async tx => {
@@ -115,7 +147,7 @@ export function createEventListings(db:Database) {
      if(!current)throw new CompanyError(404,'Üritust ei leitud.');
      if(action.action==='withdraw'&&current.reviewState!=='pending')throw new CompanyError(409,'Tagasi saab võtta ainult ülevaatusel oleva ürituse.');
      const [updated] = await tx.update(eventListings).set({version:current.version+1,updatedAt:now,
-      ...(action.action==='cancel'?{cancelledAt:now,cancellationReason:action.reason,reviewState:'draft' as const}:{reviewState:'draft' as const,submittedAt:null}),
+      ...(action.action==='cancel'?eventCancellation(now, action.reason):{reviewState:'draft' as const,submittedAt:null}),
      }).where(match).returning();
      return ownEvent(updated!);
     }

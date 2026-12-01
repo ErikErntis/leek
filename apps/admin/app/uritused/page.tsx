@@ -1,19 +1,38 @@
 import { WorkspaceShell } from '@leek/ui';
-import { eventDateLabel, eventPriceLabel, type EventReviewQueue } from '@leek/contracts';
+import { adminEventFiltersSchema, adminEventPageSize, adminEventViews, eventDateLabel, eventPriceLabel, eventStatuses, type AdminEventList } from '@leek/contracts';
 import { adminFetch } from '../../lib/data';
 import { AdminLogout } from '../../components/admin-auth';
 import { ListingReviewForm } from '../../components/listing-review-form';
 
-export const metadata = { title: 'Ürituste ülevaatus' };
+import { EventCancelForm } from '../../components/event-cancel-form';
 
-export default async function EventReviews({ searchParams }: { searchParams: Promise<{ offset?: string }> }) {
- const raw = Number((await searchParams).offset ?? 0);
- const offset = Number.isSafeInteger(raw) && raw >= 0 && raw <= 100000 ? raw : 0;
- const data = await adminFetch(`/v1/admin/events?offset=${offset}`) as EventReviewQueue;
- return <WorkspaceShell kind="admin" active="/uritused" siteUrl={process.env.SITE_URL} demo={false} actions={<AdminLogout />}>
-  <div className="workspace-heading"><div><h1>Ürituste ülevaatus</h1><p>Kinnita avaldamiseks saadetud üritused või saada need ettevõtjale parandamiseks tagasi.</p></div></div>
-  {!data.items.length && <section className="panel empty-state"><h2>Ootel üritusi pole</h2><p>Ettevõtjate esitatud üritused ilmuvad siia.</p></section>}
-  <div className="work-review-list">{data.items.map(({ listing, companyName }) => {
+export const metadata = { title: 'Ürituste haldus' };
+
+export default async function EventAdmin({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+ const input = adminEventFiltersSchema.safeParse(await searchParams);
+ const { status, q, offset } = input.success ? input.data : adminEventFiltersSchema.parse({});
+ const query = new URLSearchParams({ status, q, offset: String(offset) });
+ const data = await adminFetch(`/v1/admin/events?${query}`) as AdminEventList;
+ const siteUrl = process.env.SITE_URL;
+ function listHref(nextStatus: string, nextOffset = 0) {
+  const query = new URLSearchParams({ status: nextStatus });
+  if (q) query.set('q', q);
+  if (nextOffset) query.set('offset', String(nextOffset));
+  return `/uritused?${query}`;
+ }
+ return <WorkspaceShell kind="admin" active="/uritused" siteUrl={siteUrl} demo={false} actions={<AdminLogout />}>
+  <div className="workspace-heading"><div><h1>Ürituste haldus</h1><p>Vaata üle esitatud üritused ja halda avalikke üritusi.</p></div></div>
+  <nav className="admin-tabs" aria-label="Ürituste olek">
+   {Object.entries(adminEventViews).map(([key, label]) => <a key={key} href={listHref(key)} aria-current={status === key ? 'page' : undefined}>{label}</a>)}
+  </nav>
+  <form action="/uritused" className="admin-form event-admin-search">
+   <input type="hidden" name="status" value={status} />
+   <label>Otsi ürituse või ettevõtte nime järgi<input type="search" name="q" defaultValue={q} maxLength={120} /></label>
+   <button type="submit" className="button">Otsi</button>
+   {q && <a className="text-link" href={`/uritused?status=${status}`}>Tühjenda otsing</a>}
+  </form>
+  {!data.items.length && <section className="panel empty-state"><h2>{status === 'pending' && !q && offset === 0 ? 'Ootel üritusi pole' : 'Sobivaid üritusi ei leitud'}</h2></section>}
+  <div className="work-review-list">{data.items.map(({ listing, companyName, companyId, isPublic }) => {
    const event = listing.content;
    const entries = [
     ['Algus', eventDateLabel(event.startsAt)], ['Lõpp', eventDateLabel(event.endsAt)],
@@ -22,23 +41,37 @@ export default async function EventReviews({ searchParams }: { searchParams: Pro
     ['Osalemine', event.participation === 'tickets' ? 'Väline piletimüük' : event.participation === 'registration' ? 'Väline registreerimine' : 'Eelregistreerimiseta'],
     ['Link', event.externalUrl], ['E-post', event.contactEmail], ['Telefon', event.contactPhone],
    ];
+   const publicUrl = listing.published && siteUrl ? new URL(`/uritused/${listing.id}`, siteUrl).href : null;
    return <article className="panel work-review-card" key={`${listing.id}-${listing.version}`}>
-    <header><span className="badge orange">{event.category}</span><h2>{event.title}</h2><p>{companyName}</p></header>
+    <header>
+     <div className="event-admin-badges"><span className="badge" data-status={listing.status}>{eventStatuses[listing.status]}</span>
+      {isPublic && listing.status !== 'published' && <span className="badge" data-status="published">Avalik versioon</span>}
+      <span className="badge orange">{event.category}</span>
+     </div>
+     <h2>{event.title || 'Pealkirjata mustand'}</h2>
+     <p><a className="text-link" href={`/ettevotted/${companyId}`}>{companyName}</a></p>
+    </header>
     <div className="admin-detail-grid">
      <div>
-      {listing.published && <p className="notice-panel">Uue versiooni kinnitamisel uuendatakse avaliku ürituse andmeid.</p>}
+      {isPublic && listing.status !== 'published' && <p className="notice-panel">Avaldatud pealkiri: {listing.published?.title}</p>}
       {event.photo && <img src={event.photo} width={480} height={270} style={{ maxWidth: '100%', height: 'auto' }} alt="" />}
       <dl className="admin-data">{entries.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <h3>Kirjeldus</h3><p className="admin-description">{event.description}</p>
      </div>
-     <aside><ListingReviewForm id={listing.id} version={listing.version} kind="events" /></aside>
+     <aside>
+      {publicUrl && <a className="text-link" href={publicUrl}>Ava ürituse avalik leht ↗</a>}
+      {listing.note && <p className="admin-description"><strong>Ülevaatuse märkus</strong><br />{listing.note}</p>}
+      {listing.cancelledAt && <p className="admin-description"><strong>Tühistamise põhjus</strong><br />{listing.cancellationReason}</p>}
+      {listing.status === 'pending' && <ListingReviewForm id={listing.id} version={listing.version} kind="events" />}
+      {isPublic && <EventCancelForm id={listing.id} version={listing.version} />}
+     </aside>
     </div>
    </article>;
   })}</div>
-  <nav className="admin-pagination" aria-label="Ülevaatuse leheküljed">
-   {offset > 0 && <a className="text-link" href={`/uritused?offset=${Math.max(0, offset - 40)}`}>← Eelmised</a>}
-   {offset > 0 && !data.items.length && <a className="text-link" href="/uritused">Tagasi algusesse</a>}
-   {data.hasMore && <a className="text-link" href={`/uritused?offset=${offset + 40}`}>Järgmised →</a>}
+  <nav className="admin-pagination" aria-label="Ürituste leheküljed">
+   {offset > 0 && <a className="text-link" href={listHref(status, Math.max(0, offset - adminEventPageSize))}>← Eelmised</a>}
+   {offset > 0 && !data.items.length && <a className="text-link" href={listHref(status)}>Tagasi algusesse</a>}
+   {data.hasMore && <a className="text-link" href={listHref(status, offset + adminEventPageSize)}>Järgmised →</a>}
   </nav>
  </WorkspaceShell>;
 }

@@ -222,7 +222,7 @@ const adminNav = [
   ['Profiilimuudatused', '/profiilimuudatused', FileText],
   ['Teenuste ülevaatus', '/teenused', FileText],
   ['Töökuulutuste ülevaatus', '/tookuulutused', BriefcaseBusiness],
-  ['Ürituste ülevaatus', '/uritused', CalendarDays],
+  ['Ürituste haldus', '/uritused', CalendarDays],
   ['Tooted', '/tooted', FileText],
   ['Paketid', '/paketid', Layers],
   ['Sätted', '/satted', Settings],

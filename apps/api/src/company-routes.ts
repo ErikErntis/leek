@@ -1,5 +1,5 @@
 import type { createEventListings } from './event-listings';
-import { eventActionSchema } from '@leek/contracts';
+import { adminEventCancelSchema, adminEventFiltersSchema, eventActionSchema } from '@leek/contracts';
 import type { createWorkListings } from './work-listings';
 import { workActionSchema } from '@leek/contracts';
 import type { createSiteContent } from './site-content';
@@ -176,9 +176,9 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
   });
   routes.get('/v1/admin/events', async c => {
     if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
-    const offset = Number(c.req.query('offset') ?? 0);
-    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return c.notFound();
-    return c.json(await events.queue(offset));
+    const filters = adminEventFiltersSchema.safeParse(c.req.query());
+    if (!filters.success) return c.json({ error: 'Kontrolli ürituste filtreid.' }, 400);
+    return c.json(await events.adminList(filters.data));
   });
   routes.post('/v1/admin/events/:id/review', async c => {
     if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
@@ -189,6 +189,13 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
       return c.json({ error: 'Kontrolli otsust, versiooni ja põhjendust.' }, 400);
     }
     return c.json(await events.review(c.req.param('id'), body.version, c.get('userId'), input.data.decision, input.data.note));
+  });
+  routes.post('/v1/admin/events/:id/cancel', async c => {
+    if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
+    if (!validId(c.req.param('id'))) return c.notFound();
+    const input = adminEventCancelSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: input.error.issues[0]?.message ?? 'Kontrolli tühistamise andmeid.' }, 400);
+    return c.json(await events.cancelPublished(c.req.param('id'), input.data.version, input.data.reason));
   });
   routes.get('/v1/my/companies/:id/events',async c=>{
     if(!events)return c.json({error:'Üritused pole seadistatud.'},503);

@@ -22,7 +22,7 @@ Lisada, mustandit salvestada ja sisu muuta saab kinnitatud ettevõtte omanik, ke
 `content` on muudetav versioon ja `published` on viimati kinnitatud versioon. Ettevõtja ei saa kinnitada ega avaldada üritust omal käel. 
 ## Admini ülevaatus ja avalik vaade
 
-- Halduskeskuse menüü **Ürituste ülevaatus** avab järjekorra aadressil `/uritused`. Admin kinnitab esitatud versiooni või saadab selle märkusega parandusse. Kinnitamisel kontrollitakse uuesti ürituse andmeid ja ettevõtte paketti. Ettevõtja näeb märkust oma portaalis.
+- Halduskeskuse menüü **Ürituste haldus** avab ülevaatuse järjekorra aadressil `/uritused`. Admin kinnitab esitatud versiooni või saadab selle märkusega parandusse. Kinnitamisel kontrollitakse uuesti ürituse andmeid ja ettevõtte paketti. Ettevõtja näeb märkust oma portaalis. Admin saab üritusi otsida ettevõtte või ürituse nime järgi ja filtreerida oleku järgi. Vaates **Avalikud** kuvatakse ka üritused, mille uued muudatused on ülevaatusel. Admin saab avaliku ürituse põhjendusega tühistada. Korraldaja näeb põhjust oma portaalis.
 - Avalikus veebis kuvatakse aadressil `/uritused` kinnitatud ja veel kestvad või tulevased üritused. Otsida saab märksõna järgi ning filtreerida kategooria ja omavalitsuse järgi. Avaliku menüü link ilmub siis, kui kataloogis on vähemalt üks üritus.
 - Avalikku detaililehte saab jagada aadressil `/uritused/:id`. Ettevõtja leiab selle lingi oma ürituste nimekirjast. Pärast tühistamist või lõppemist näitab sama link külastajale ürituse olekut. Osalemise lingid, kontaktiväljad ja tühistamise põhjus jäävad siis avalikust detailist välja.
 - Avaliku vaate aluseks on kinnitatud versioon. Mustandi ja ülevaatusele esitatud muudatused jõuavad külastajani pärast kinnitamist.

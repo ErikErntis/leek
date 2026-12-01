@@ -141,6 +141,36 @@ test('company event portal enforces packages and ownership, saves drafts, submit
   await db.insert(schema.eventListings).values({ id: pastId, companyId: company!.id, content: past, published: past, reviewState: 'approved' });
   assert.deepEqual((await okay(await catalog())).items, []);
   assert.equal((await okay(await publicDetail(pastId))).status, 'ended');
+  const adminList = (query: string) => req(undefined, 'admin', 'https://web.test', `${queue}?${query}`);
+  const adminId = randomUUID();
+  const adminCancel = (version: number, reason = 'Admin tühistas ürituse.', actor = 'admin', origin = 'https://web.test') =>
+   req({ version, reason }, actor, origin, `${queue}/${adminId}/cancel`);
+  const adminSubmitted = await okay(await req({ ...submit, id: adminId, version: null }));
+  assert.equal((await adminCancel(adminSubmitted.version)).status, 409);
+  const adminApproved = await okay(await review(adminId, adminSubmitted.version));
+  const pendingUpdate = await okay(await req({ ...submit, id: adminId, version: adminApproved.version, content: edited.content }));
+  const live = await okay(await adminList('status=published&q=KERAAMIKA'));
+  assert.equal(live.items[0].listing.id, adminId);
+  assert.equal(live.items[0].listing.status, 'pending');
+  assert.equal(live.items[0].isPublic, true);
+  assert.equal((await okay(await adminList('status=ended'))).items[0].listing.id, pastId);
+  assert.equal((await adminList('status=unknown')).status, 400);
+  assert.equal((await adminCancel(pendingUpdate.version, 'no')).status, 400);
+  assert.equal((await adminCancel(pendingUpdate.version, 'Põhjus olemas.', 'owner')).status, 403);
+  assert.equal((await adminCancel(pendingUpdate.version, 'Põhjus olemas.', 'admin', 'https://evil.test')).status, 403);
+  assert.equal((await adminCancel(adminApproved.version)).status, 409);
+  const adminCancelled = await okay(await adminCancel(pendingUpdate.version));
+  assert.equal(adminCancelled.status, 'cancelled');
+  assert.equal(adminCancelled.published.title, content.title);
+  assert.equal((await adminCancel(pendingUpdate.version)).status, 409);
+  assert.equal((await review(adminId, pendingUpdate.version)).status, 409);
+  assert.deepEqual((await okay(await adminList('status=published'))).items, []);
+  const result = await okay(await adminList('status=cancelled&q=Muudetud'));
+  assert.equal(result.items[0].listing.cancellationReason, 'Admin tühistas ürituse.');
+  const ownerCancelled = (await okay(await req())).items.find((item: { id: string }) => item.id === adminId);
+  assert.equal(ownerCancelled.cancellationReason, 'Admin tühistas ürituse.');
+  assert.equal((await okay(await publicDetail(adminId))).status, 'cancelled');
+  assert.deepEqual((await okay(await catalog())).items, []);
   await db.update(schema.companies).set({ status: 'draft' }).where(eq(schema.companies.id, company!.id));
   assert.equal((await publicDetail(pastId)).status, 404);
  }finally{await client.close();}

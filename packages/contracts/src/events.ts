@@ -52,11 +52,12 @@ export const eventSubmitSchema = eventContentSchema.superRefine((content, ctx) =
 });
 export type EventContent = z.infer<typeof eventContentSchema>;
 const base = { id:z.string().uuid(), version:z.number().int().min(0).nullable() };
+const eventCancellationReasonSchema = z.string().trim().min(5,'Lisa vähemalt viiemärgiline tühistamise põhjus.').max(1000);
 export const eventActionSchema = z.discriminatedUnion('action',[
  z.object({...base,action:z.literal('draft'),content:eventContentSchema}).strict(),
  z.object({...base,action:z.literal('submit'),content:eventContentSchema}).strict(),
  z.object({...base,action:z.literal('withdraw')}).strict(),
- z.object({...base,action:z.literal('cancel'),reason:z.string().trim().min(5,'Lisa vähemalt viiemärgiline tühistamise põhjus.').max(1000)}).strict(),
+ z.object({...base,action:z.literal('cancel'),reason:eventCancellationReasonSchema}).strict(),
 ]);
 export type EventAction = z.infer<typeof eventActionSchema>;
 export type CompanyEvent = { id:string; version:number; content:EventContent; published:EventContent|null; status:keyof typeof eventStatuses; note:string; cancellationReason:string; cancelledAt:string|null; updatedAt:string };
@@ -79,8 +80,23 @@ export type PublicEvent = {
  status: 'upcoming' | 'ended' | 'cancelled';
 };
 export type PublicEventCatalog = { items: PublicEvent[]; hasMore: boolean };
-export type EventReviewQueue = {
- items: { listing: CompanyEvent; companyName: string }[];
+export const adminEventViews = {
+ pending: 'Ülevaatusel', published: 'Avalikud', returned: 'Vajavad parandusi',
+ draft: 'Mustandid', ended: 'Lõppenud', cancelled: 'Tühistatud', all: 'Kõik',
+} as const;
+export const adminEventFiltersSchema = z.object({
+ status: z.enum(['pending', 'published', 'returned', 'draft', 'ended', 'cancelled', 'all']).default('pending'),
+ q: z.string().trim().max(120).default(''),
+ offset: z.coerce.number().int().min(0).max(100000).default(0),
+});
+export const adminEventCancelSchema = z.object({
+ version: z.number().int().min(0),
+ reason: eventCancellationReasonSchema,
+}).strict();
+export const adminEventPageSize = 40;
+export type AdminEventFilters = z.output<typeof adminEventFiltersSchema>;
+export type AdminEventList = {
+ items: { listing: CompanyEvent; companyName: string; companyId: string; isPublic: boolean }[];
  hasMore: boolean;
 };
 
