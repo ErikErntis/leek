@@ -34,6 +34,7 @@ export const activityFiltersSchema = z.object({
 export type ActivityFilters = z.output<typeof activityFiltersSchema>;
 export type ActivityCounts = Partial<Record<ActivityMetric, number>>;
 export type ActivityReport = {
+ previous: { totals: ActivityCounts; applications: number; views: number[] };
  totals: ActivityCounts;
  daily: { day: string; counts: ActivityCounts }[];
  listings: { kind: ActivityKind; listingId: string; title: string; counts: ActivityCounts }[];

@@ -67,8 +67,11 @@ export function createListingActivity(db: Database) {
     .where(and(eq(memberships.userId, userId), eq(memberships.companyId, companyId), eq(memberships.role, 'owner')));
    if (!owner) throw new CompanyError(404, 'Ettevõtet ei leitud.');
 
-   const days = reportDays(Number(filters.days));
-   const from = days[0]!;
+   const length = Number(filters.days);
+   const range = reportDays(length * 2);
+   const days = range.slice(length);
+   const previousDays = new Map(range.slice(0, length).map((day, index) => [day, index]));
+   const from = range[0]!;
    const counts = and(eq(listingActivity.companyId, companyId), gte(listingActivity.day, from),
     filters.kind !== 'all' ? eq(listingActivity.kind, filters.kind) : undefined);
    const inquiryDay = sql<string>`to_char(${inquiries.createdAt} AT TIME ZONE 'Europe/Tallinn', 'YYYY-MM-DD')`;
@@ -85,12 +88,20 @@ export function createListingActivity(db: Database) {
      .groupBy(inquiryDay, inquiryKind, inquiryListingId),
    ]);
 
-   const report: ActivityReport = { totals: {}, daily: [], listings: [] };
+   const report: ActivityReport = { totals: {}, daily: [], listings: [], previous: { totals: {}, applications: 0, views: Array<number>(length).fill(0) } };
    const daily = new Map(days.map(day => [day, {} as ActivityCounts]));
    const listings = new Map<string, ActivityReport['listings'][number] & { lastDay: string }>();
    for (const row of [...activity, ...submissions.map(row => ({ ...row, action: 'submitted' as const }))]) {
+    if (!row.listingId) continue;
+    const index = previousDays.get(row.day);
+    if (index !== undefined) {
+     add(report.previous.totals, row.action, row.total);
+     if (row.action === 'view') report.previous.views[index] = (report.previous.views[index] ?? 0) + row.total;
+     if (row.kind === 'work' && row.action === 'submitted') report.previous.applications += row.total;
+     continue;
+    }
     const day = daily.get(row.day);
-    if (!day || !row.listingId) continue;
+    if (!day) continue;
     add(report.totals, row.action, row.total);
     add(day, row.action, row.total);
     const key = row.kind + ':' + row.listingId;

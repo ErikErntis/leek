@@ -77,6 +77,18 @@ test('listing activity stores only counters and reports them to the correct comp
   const buckets = await db.select().from(schema.listingActivity);
   assert.equal(buckets.length, 2);
   assert.deepEqual(Object.keys(buckets[0]!).sort(), ['action', 'companyId', 'day', 'kind', 'listingId', 'title', 'total']);
+  const lastPeriod = new Date(report.daily[0].day + 'T12:00:00Z');
+  lastPeriod.setUTCDate(lastPeriod.getUTCDate() - 1);
+  await db.insert(schema.listingActivity).values({
+   kind: 'event', companyId: first!.id, listingId, action: 'view', title: 'Kevadlaat',
+   total: 11, day: lastPeriod.toISOString().slice(0, 10),
+  });
+  const compared = await service.report(owner!.id, first!.id, { days: '30', kind: 'all' });
+  assert.equal(compared.previous.views.length, 30);
+  assert.equal(compared.previous.views.at(-1), 11);
+  assert.deepEqual(compared.previous.totals, { view: 11 });
+  assert.deepEqual(compared.totals, report.totals);
+  assert.deepEqual(compared.listings, report.listings);
  } finally {
   await database.close();
  }
