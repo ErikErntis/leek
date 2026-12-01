@@ -12,7 +12,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { bodyLimit } from 'hono/body-limit';
-import { companySchema, publicProjection, productCatalogFiltersSchema, serviceCatalogFiltersSchema, directoryQuerySchema, filterCompanies, type PublicData } from '@leek/contracts';
+import { companySchema, eventCatalogFiltersSchema, publicProjection, productCatalogFiltersSchema, serviceCatalogFiltersSchema, directoryQuerySchema, filterCompanies, type PublicData } from '@leek/contracts';
 export type Repository = { readPublic: () => Promise<PublicData>; check: () => Promise<void> };
 import type { createAuth } from '@leek/auth/server';
 import { companyRoutes } from './company-routes';
@@ -53,6 +53,18 @@ export function createApp(repository: Repository, origins: string[] = [], auth?:
  app.get('/v1/public',async c=>c.json(publicProjection(await repository.readPublic())));
  app.get('/v1/companies',async c=>{const q=directoryQuerySchema.safeParse(c.req.query());if(!q.success)return c.json({error:'Vigased otsinguparameetrid'},400);const data=publicProjection(await repository.readPublic());return c.json({items:filterCompanies(data.companies,q.data),source:data.source});});
  app.get('/v1/companies/:slug',async c=>{const data=publicProjection(await repository.readPublic());const company=data.companies.find(x=>x.status==='published'&&x.slug===c.req.param('slug'));if(!company)return c.json({error:'Ettevõtet ei leitud'},404);return c.json({company:companySchema.parse(company),jobs:data.jobs.filter(j=>j.companyId===company.id),offers:data.offers.filter(o=>o.companyId===company.id),source:data.source});});
+ app.get('/v1/events', async c => {
+  c.header('Cache-Control', 'no-store');
+  const filters = eventCatalogFiltersSchema.parse(c.req.query());
+  return c.json(events ? await events.catalog(filters) : { items: [], hasMore: false });
+ });
+ app.get('/v1/events/:id', async c => {
+  c.header('Cache-Control', 'no-store');
+  const id = c.req.param('id');
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return c.notFound();
+  const event = await events?.detail(id);
+  return event ? c.json(event) : c.notFound();
+ });
  app.get('/v1/services', async c => {
   const query = (c.req.query('q') ?? '').trim();
   const slug = c.req.query('company');

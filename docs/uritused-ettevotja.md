@@ -1,4 +1,4 @@
-# Üritused — ettevõtja esimene versioon
+# Üritused
 
 Asukoht ettevõtja portaalis: **Üritused**, `/portaal/uritused?company=ETTEVOTTE_ID`.
 
@@ -19,12 +19,19 @@ Lisada, mustandit salvestada ja sisu muuta saab kinnitatud ettevõtte omanik, ke
 - Tühistamine küsib põhjuse ja rakendub kohe. Andmed ning kinnitatud versioon säilivad; üritus saab tühistamise aja ja põhjuse. Tühistatud ürituse taasavamist selles versioonis ei ole.
 - Salvestamisel kontrollitakse versiooni, et vanast vahelehest ei kirjutataks uuemaid andmeid üle.
 
-`content` on muudetav versioon ja `published` on viimati kinnitatud versioon. Ettevõtja ei saa kinnitada ega avaldada üritust omal käel. Selles etapis ei lisandu admini ülevaatusliidest ega avalikku ürituste kataloogi; need kasutavad järgmistes etappides sama andmemudelit. Avalik vaade peab alati arvestama `cancelled_at` välja.
+`content` on muudetav versioon ja `published` on viimati kinnitatud versioon. Ettevõtja ei saa kinnitada ega avaldada üritust omal käel. 
+## Admini ülevaatus ja avalik vaade
+
+- Halduskeskuse menüü **Ürituste ülevaatus** avab järjekorra aadressil `/uritused`. Admin kinnitab esitatud versiooni või saadab selle märkusega parandusse. Kinnitamisel kontrollitakse uuesti ürituse andmeid ja ettevõtte paketti. Ettevõtja näeb märkust oma portaalis.
+- Avalikus veebis kuvatakse aadressil `/uritused` kinnitatud ja veel kestvad või tulevased üritused. Otsida saab märksõna järgi ning filtreerida kategooria ja omavalitsuse järgi.
+- Avalikku detaililehte saab jagada aadressil `/uritused/:id`. Ettevõtja leiab selle lingi oma ürituste nimekirjast. Pärast tühistamist või lõppemist näitab sama link külastajale ürituse olekut. Osalemise lingid, kontaktiväljad ja tühistamise põhjus jäävad siis avalikust detailist välja.
+- Avaliku vaate aluseks on kinnitatud versioon. Mustandi ja ülevaatusele esitatud muudatused jõuavad külastajani pärast kinnitamist.
+
 
 ## Paigaldamine
 
 1. Rakenda `0007_company_events.sql` tavapärase `pnpm --filter @leek/db migrate` käsuga. Olemasolev `apps/api/dist/migrate-portal.js` migratsioonitee sisaldab samuti uut tabelit.
-2. Uuenda API ja webi rakendused.
+2. Uuenda API, webi ja admini rakendused. Kui migratsioon 0007 on juba rakendatud, piisab rakenduste uuendamisest.
 3. Kaanepilt kasutab olemasolevat pildisalvestust. Ilma selle seadistuseta saab ülejäänud andmed salvestada; kaanepilt pole kohustuslik.
 
 API: `GET` ja `POST /v1/my/companies/:id/events`. Muutmise tegevused: `draft`, `submit`, `withdraw`, `cancel`; igal tegevusel on ID ja oodatud versioon. API nõuab sessiooni, omanikuliikmelisust ning POST-päringul lubatud päritolu ja JSON-sisu.

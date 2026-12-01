@@ -4,8 +4,8 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import sharp from 'sharp';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { and, eq, desc, sql } from 'drizzle-orm';
-import { companies, companyMedia, memberships, productListings, serviceListings, siteMedia, siteSettings, users, type createDatabase } from '@leek/db';
+import { isNull, and, eq, desc, sql } from 'drizzle-orm';
+import { companies, companyMedia, eventListings, memberships, productListings, serviceListings, siteMedia, siteSettings, users, type createDatabase } from '@leek/db';
 import type { AuthHandler } from './app';
 
 type Database=ReturnType<typeof createDatabase>['db'];
@@ -112,7 +112,13 @@ export function createMediaRoutes(db:Database,auth:AuthHandler,origins:string[])
     sql`${productListings.published}->'photos' @> ${JSON.stringify([url])}::jsonb`,
    )).limit(1)).length > 0
    : false;
-  if(!published && !publicServicePhoto && !publicProductPhoto){
+  const publicEventPhoto = !published && !publicServicePhoto && !publicProductPhoto && company?.status === 'published' && asset.kind === 'image'
+   ? (await db.select({ id: eventListings.id }).from(eventListings).where(and(
+    eq(eventListings.companyId, asset.companyId), isNull(eventListings.cancelledAt),
+    sql`${eventListings.published}->>'photo' = ${url}`,
+   )).limit(1)).length > 0
+   : false;
+  if (!published && !publicServicePhoto && !publicProductPhoto && !publicEventPhoto) {
    const session=await auth.api.getSession({headers:c.req.raw.headers,query:{disableRefresh:true}});if(!session)return c.notFound();
    const [member]=await db.select().from(memberships).where(and(eq(memberships.companyId,asset.companyId),eq(memberships.userId,session.user.id)));
    const [user]=await db.select().from(users).where(eq(users.id,session.user.id));

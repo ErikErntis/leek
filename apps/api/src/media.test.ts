@@ -2,6 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
+import {randomUUID} from 'node:crypto';
+import {eq} from 'drizzle-orm';
+import {blankEvent} from '@leek/contracts';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {drizzle} from 'drizzle-orm/pglite';
@@ -52,5 +55,19 @@ test('media validates, re-encodes, signs private storage and requires approval b
   assert.equal((await app.request(path)).status,302);
   const fresh=await profiles.own(owner.id,company!.id);await profiles.save(owner.id,company!.id,{version:fresh.version,publicProfile:{...profile,logo:''},contact});
   const pending=(await profiles.own(owner.id,company!.id)).revision!;await profiles.review(owner.id,pending.id,'approve','');assert.equal((await app.request(path)).status,404);
+
+  const cover = await app.request(`/v1/uploads/${company!.id}/image`, { method: 'POST', headers: { origin: 'https://web.test', cookie: owner.cookie }, body: png });
+  assert.equal(cover.status, 201);
+  const { url: photo } = await cover.json();
+  const photoPath = photo.replace('/api/media/', '/v1/media/');
+  const eventId = randomUUID();
+  const event = { ...blankEvent(), photo };
+  await db.insert(schema.eventListings).values({ id: eventId, companyId: company!.id, content: event, reviewState: 'pending' });
+  assert.equal((await app.request(photoPath)).status, 404);
+  await db.update(schema.eventListings).set({ published: event, reviewState: 'approved' }).where(eq(schema.eventListings.id, eventId));
+  assert.equal((await app.request(photoPath)).status, 302);
+  await db.update(schema.eventListings).set({ cancelledAt: new Date() }).where(eq(schema.eventListings.id, eventId));
+  assert.equal((await app.request(photoPath)).status, 404);
  }finally{server.close();await client.close();}
+
 });

@@ -12,7 +12,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .join { transition: none; } }
 
-@media (max-width: 1050px) {
+@media (max-width: 1200px) {
   .links { display: none; }
   .mobile { display: block; position: relative; }
   .mobile > summary { list-style: none; cursor: pointer; padding: 7px; display: flex; }

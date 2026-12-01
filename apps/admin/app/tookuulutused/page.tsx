@@ -2,7 +2,7 @@ import { WorkspaceShell } from '@leek/ui';
 import { workKinds, workLoads, workModes, workPayLabel, type CompanyWork } from '@leek/contracts';
 import { adminFetch } from '../../lib/data';
 import { AdminLogout } from '../../components/admin-auth';
-import { WorkReviewForm } from '../../components/work-review-form';
+import { ListingReviewForm } from '../../components/listing-review-form';
 
 export const metadata = { title: 'Töökuulutuste ülevaatus' };
 type Queue = { items: { listing: CompanyWork; companyName: string }[]; hasMore: boolean };
@@ -33,7 +33,7 @@ export default async function WorkReviews({ searchParams }: { searchParams: Prom
      <h3>Töö kirjeldus</h3><p className="admin-description">{c.description}</p>
      {c.requirements && <><h3>Nõudmised</h3><p className="admin-description">{c.requirements}</p></>}
      {c.benefits && <><h3>Tööandja pakub</h3><p className="admin-description">{c.benefits}</p></>}
-    </div><aside><WorkReviewForm id={listing.id} version={listing.version} /></aside></div>
+    </div><aside><ListingReviewForm id={listing.id} version={listing.version} kind="work" /></aside></div>
    </article>;
   })}</div>
   <nav className="admin-pagination" aria-label="Ülevaatuse leheküljed">

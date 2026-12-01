@@ -16,6 +16,7 @@ export async function SiteHeader() {
     [content.navProducts, '/tooted'],
     [content.navOffers, '/pakkumised'],
     [content.navJobs, '/tookohad'],
+    ['Üritused', '/uritused'],
     [content.navPlans, '/liitu'],
     [content.navAbout, '/klubist'],
   ] as const;

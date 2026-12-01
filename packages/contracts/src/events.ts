@@ -63,3 +63,29 @@ export type CompanyEvent = { id:string; version:number; content:EventContent; pu
 export type OwnEvents = { items:CompanyEvent[]; canManage:boolean };
 export function canManageEvents(company:{status:string;currentSubscription:number|null;paidUntil:string|Date|null}, now=Date.now()) { return company.status === 'published' && [2,3].includes(company.currentSubscription ?? 0) && Boolean(company.paidUntil && new Date(company.paidUntil).getTime() > now); }
 export function blankEvent():EventContent { return {title:'',category:'Muu',photo:'',description:'',timezone:zone,startsAt:'',endsAt:'',municipality:'',venue:'',address:'',admission:'free',priceCents:null,participation:'none',externalUrl:'',contactEmail:'',contactPhone:''}; }
+
+export const eventCatalogPageSize = 12;
+export const eventCatalogFiltersSchema = z.object({
+ q: z.string().trim().max(120).catch('').default(''),
+ category: z.enum(eventCategories).optional().catch(undefined),
+ municipality: z.enum(municipalities).optional().catch(undefined),
+ page: z.coerce.number().int().min(1).max(10000).catch(1).default(1),
+});
+export type EventCatalogFilters = z.output<typeof eventCatalogFiltersSchema>;
+export type PublicEvent = {
+ id: string;
+ content: EventContent;
+ company: { slug: string; name: string };
+ status: 'upcoming' | 'ended' | 'cancelled';
+};
+export type PublicEventCatalog = { items: PublicEvent[]; hasMore: boolean };
+export type EventReviewQueue = {
+ items: { listing: CompanyEvent; companyName: string }[];
+ hasMore: boolean;
+};
+
+const eventCurrency = new Intl.NumberFormat('et-EE', { style: 'currency', currency: 'EUR' });
+export function eventPriceLabel(event: Pick<EventContent, 'admission' | 'priceCents'>) {
+ if (event.admission === 'free') return 'Tasuta';
+ return event.priceCents === null ? 'Tasuline' : `Alates ${eventCurrency.format(event.priceCents / 100)}`;
+}

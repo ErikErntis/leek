@@ -1,6 +1,6 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { companies, companyMedia, eventListings, memberships, type createDatabase } from '@leek/db';
-import { canManageEvents, eventInstant, eventSubmitSchema, type CompanyEvent, type EventAction } from '@leek/contracts';
+import { canManageEvents, companyDisplayName, eventCatalogPageSize, eventInstant, eventSubmitSchema, type CompanyEvent, type EventAction, type EventCatalogFilters, type EventReviewQueue, type PublicEvent, type PublicEventCatalog } from '@leek/contracts';
 import { CompanyError } from './company-service';
 type Database = ReturnType<typeof createDatabase>['db'];
 type Row = typeof eventListings.$inferSelect;
@@ -9,10 +9,93 @@ function ownEvent(row:Row):CompanyEvent {
  const status = row.cancelledAt ? 'cancelled' : row.reviewState === 'pending' ? 'pending' : row.reviewState === 'returned' ? 'returned' : row.reviewState === 'draft' ? 'draft' : ended ? 'ended' : 'published';
  return {id:row.id,version:row.version,content:row.content,published:row.published,status,note:row.note,cancellationReason:row.cancellationReason,cancelledAt:row.cancelledAt?.toISOString()??null,updatedAt:row.updatedAt.toISOString()};
 }
+const publicEventCompany = { slug: companies.slug, name: companies.name, brandName: companies.brandName };
+const publishedEvent = and(eq(companies.status, 'published'), isNotNull(eventListings.published));
+const start = sql`${eventListings.published}->>'startsAt'`;
+const endLocal = sql`(${eventListings.published}->>'endsAt')::timestamp`;
+const endStandard = sql`(${endLocal} AT TIME ZONE 'Europe/Tallinn')`;
+const endEarlier = sql`(${endStandard} - INTERVAL '1 hour')`;
+// PostgreSQL picks standard time in the autumn overlap. Use the first occurrence, as in eventInstant.
+const end = sql`CASE WHEN (${endEarlier} AT TIME ZONE 'Europe/Tallinn') = ${endLocal} THEN ${endEarlier} ELSE ${endStandard} END`;
+
 export function createEventListings(db:Database) {
  const ownership = (userId:string,companyId:string) => db.select({company:companies}).from(companies).innerJoin(memberships,eq(companies.id,memberships.companyId))
   .where(and(eq(companies.id,companyId),eq(memberships.userId,userId),eq(memberships.role,'owner')));
+ const publicSelection = () => db.select({
+  id: eventListings.id,
+  content: eventListings.published,
+  cancelledAt: eventListings.cancelledAt,
+  company: publicEventCompany,
+ }).from(eventListings).innerJoin(companies, eq(companies.id, eventListings.companyId));
+
  return {
+  async catalog(filters: EventCatalogFilters): Promise<PublicEventCatalog> {
+   const rows = await publicSelection().where(and(
+    publishedEvent,
+    isNull(eventListings.cancelledAt),
+    sql`${end} > CURRENT_TIMESTAMP`,
+    filters.category ? sql`${eventListings.published}->>'category' = ${filters.category}` : undefined,
+    filters.municipality ? sql`${eventListings.published}->>'municipality' = ${filters.municipality}` : undefined,
+    filters.q ? sql`strpos(lower(concat_ws(' ',
+     ${eventListings.published}->>'title', ${eventListings.published}->>'description',
+     ${eventListings.published}->>'venue', ${eventListings.published}->>'municipality',
+     ${companies.name}, ${companies.brandName})), lower(${filters.q})) > 0` : undefined,
+   )).orderBy(asc(start), asc(eventListings.id))
+    .limit(eventCatalogPageSize + 1).offset((filters.page - 1) * eventCatalogPageSize);
+   return {
+    items: rows.slice(0, eventCatalogPageSize).map(row => ({
+     id: row.id, content: row.content!, company: { slug: row.company.slug, name: companyDisplayName(row.company) }, status: 'upcoming',
+    })),
+    hasMore: rows.length > eventCatalogPageSize,
+   };
+  },
+  async detail(id: string): Promise<PublicEvent | null> {
+   const [row] = await publicSelection().where(and(publishedEvent, eq(eventListings.id, id)));
+   if (!row?.content) return null;
+   const ended = (eventInstant(row.content.endsAt)?.getTime() ?? 0) <= Date.now();
+   const status = row.cancelledAt ? 'cancelled' : ended ? 'ended' : 'upcoming';
+   const content = status === 'upcoming' ? row.content : {
+    ...row.content, externalUrl: '', contactEmail: '', contactPhone: '',
+    photo: status === 'cancelled' ? '' : row.content.photo,
+   };
+   return { id: row.id, content, company: { slug: row.company.slug, name: companyDisplayName(row.company) }, status };
+  },
+  async queue(offset: number): Promise<EventReviewQueue> {
+   const rows = await db.select({ listing: eventListings, company: publicEventCompany })
+    .from(eventListings).innerJoin(companies, eq(companies.id, eventListings.companyId))
+    .where(and(eq(eventListings.reviewState, 'pending'), isNull(eventListings.cancelledAt)))
+    .orderBy(asc(eventListings.submittedAt), asc(eventListings.id)).limit(41).offset(offset);
+   return {
+    items: rows.slice(0, 40).map(({ listing, company }) => ({ listing: ownEvent(listing), companyName: companyDisplayName(company) })),
+    hasMore: rows.length > 40,
+   };
+  },
+  async review(id: string, version: number, reviewerId: string, decision: 'approve' | 'reject', note: string) {
+   return db.transaction(async tx => {
+    const [reference] = await tx.select({ companyId: eventListings.companyId }).from(eventListings).where(eq(eventListings.id, id));
+    if (!reference) throw new CompanyError(404, 'Üritust ei leitud.');
+    // Match the company-first lock order in save.
+    const [company] = await tx.select().from(companies).where(eq(companies.id, reference.companyId)).for('update');
+    const [current] = await tx.select().from(eventListings).where(eq(eventListings.id, id)).for('update');
+    if (!current || current.cancelledAt || current.reviewState !== 'pending' || current.version !== version) {
+     throw new CompanyError(409, 'Üritus on vahepeal muutunud või juba üle vaadatud. Värskenda järjekorda.');
+    }
+    if (decision === 'approve') {
+     if (!company || !canManageEvents(company)) {
+      throw new CompanyError(403, 'Avaldamiseks on vajalik kinnitatud ettevõte ning aktiivne Edendaja või Eestvedaja pakett.');
+     }
+     const valid = eventSubmitSchema.safeParse(current.content);
+     if (!valid.success) throw new CompanyError(400, valid.error.issues[0]!.message);
+    }
+    const now = new Date();
+    const [updated] = await tx.update(eventListings).set({
+     ...(decision === 'approve' ? { published: current.content } : {}),
+     reviewState: decision === 'approve' ? 'approved' : 'returned',
+     note, reviewedAt: now, reviewedBy: reviewerId, updatedAt: now, version: current.version + 1,
+    }).where(eq(eventListings.id, id)).returning();
+    return ownEvent(updated!);
+   });
+  },
   async own(userId:string,companyId:string) {
    const [row] = await ownership(userId,companyId); if(!row)throw new CompanyError(404,'Ettevõtet ei leitud.');
    const rows = await db.select().from(eventListings).where(eq(eventListings.companyId,companyId)).orderBy(desc(eventListings.updatedAt),desc(eventListings.id));

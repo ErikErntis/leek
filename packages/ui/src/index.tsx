@@ -11,6 +11,7 @@ import {
   FileText,
   Tags,
   BriefcaseBusiness,
+  CalendarDays,
   Layers,
   ShieldCheck,
 } from 'lucide-react';
@@ -221,6 +222,7 @@ const adminNav = [
   ['Profiilimuudatused', '/profiilimuudatused', FileText],
   ['Teenuste ülevaatus', '/teenused', FileText],
   ['Töökuulutuste ülevaatus', '/tookuulutused', BriefcaseBusiness],
+  ['Ürituste ülevaatus', '/uritused', CalendarDays],
   ['Tooted', '/tooted', FileText],
   ['Paketid', '/paketid', Layers],
   ['Sätted', '/satted', Settings],

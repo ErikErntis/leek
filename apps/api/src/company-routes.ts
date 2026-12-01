@@ -174,6 +174,22 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     if (!input.success || !Number.isSafeInteger(body?.version) || body.version < 0) return c.json({ error: 'Kontrolli otsust, versiooni ja põhjendust.' }, 400);
     return c.json(await work.review(c.req.param('id'), body.version, input.data.decision, input.data.note));
   });
+  routes.get('/v1/admin/events', async c => {
+    if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
+    const offset = Number(c.req.query('offset') ?? 0);
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return c.notFound();
+    return c.json(await events.queue(offset));
+  });
+  routes.post('/v1/admin/events/:id/review', async c => {
+    if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
+    if (!validId(c.req.param('id'))) return c.notFound();
+    const body = await c.req.json().catch(() => null);
+    const input = reviewDecisionSchema.safeParse({ decision: body?.decision, note: body?.note });
+    if (!input.success || !Number.isSafeInteger(body?.version) || body.version < 0) {
+      return c.json({ error: 'Kontrolli otsust, versiooni ja põhjendust.' }, 400);
+    }
+    return c.json(await events.review(c.req.param('id'), body.version, c.get('userId'), input.data.decision, input.data.note));
+  });
   routes.get('/v1/my/companies/:id/events',async c=>{
     if(!events)return c.json({error:'Üritused pole seadistatud.'},503);
     if(!validId(c.req.param('id')))return c.notFound();
