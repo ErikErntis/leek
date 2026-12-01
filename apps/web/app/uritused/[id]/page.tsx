@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { eventDateLabel, eventPriceLabel } from '@leek/contracts';
-import { getPublicEvent } from '../../../lib/events';
+import { getPublicEvent, hasPublicEvents } from '../../../lib/events';
 import styles from '../events.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -21,11 +21,11 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
 }
 
 export default async function EventDetail({ params }: EventPageProps) {
- const event = await getPublicEvent((await params).id);
+ const [event, showEvents] = await Promise.all([getPublicEvent((await params).id), hasPublicEvents()]);
  if (!event) notFound();
  const { content, company, status } = event;
  return <div className={`container ${styles.page}`}>
-  <a className="text-link" href="/uritused">← Kõik üritused</a>
+  {showEvents && <a className="text-link" href="/uritused">← Kõik üritused</a>}
   <header className={styles.intro}>
    <span className="badge">{content.category}</span>
    <h1>{content.title}</h1>

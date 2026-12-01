@@ -12,15 +12,24 @@ export async function getOwnEvents(companyId:string):Promise<OwnEvents> {
  return response.json();
 }
 
-export async function getEventCatalog({ q, category, municipality, page }: EventCatalogFilters): Promise<PublicEventCatalog> {
- if (process.env.DEMO_MODE === 'true') return { items: [], hasMore: false };
+export function getEventCatalog({ q, category, municipality, page }: EventCatalogFilters): Promise<PublicEventCatalog> {
  const query = new URLSearchParams({ q, page: String(page) });
  if (category) query.set('category', category);
  if (municipality) query.set('municipality', municipality);
+ return fetchEventCatalog(query.toString());
+}
+
+const fetchEventCatalog = cache(async (query: string): Promise<PublicEventCatalog> => {
+ if (process.env.DEMO_MODE === 'true') return { items: [], hasMore: false };
  const response = await fetch(apiURL(`/v1/events?${query}`), { cache: 'no-store', signal: AbortSignal.timeout(8000) });
  if (!response.ok) throw new Error('Üritusi ei õnnestunud laadida.');
  return response.json();
-}
+});
+
+export const hasPublicEvents = cache(async () => {
+ const catalog = await getEventCatalog({ q: '', page: 1 }).catch(() => null);
+ return Boolean(catalog?.items.length);
+});
 
 export const getPublicEvent = cache(async (id: string): Promise<PublicEvent | null> => {
  if (process.env.DEMO_MODE === 'true' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
