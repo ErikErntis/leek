@@ -145,6 +145,8 @@ CREATE TABLE IF NOT EXISTS listing_activity (
  total integer NOT NULL DEFAULT 1 CHECK (total > 0),
  PRIMARY KEY (company_id, day, kind, listing_id, action)
 );
+ALTER TABLE listing_activity DROP CONSTRAINT IF EXISTS listing_activity_kind_check,
+ ADD CONSTRAINT listing_activity_kind_check CHECK (kind IN ('company','service','product','event','work'));
 CREATE TABLE IF NOT EXISTS portal_tickets (token_hash text PRIMARY KEY, cookie text NOT NULL, expires_at timestamptz NOT NULL);
 `;
 export async function migrateBilling() {

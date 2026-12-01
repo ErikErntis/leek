@@ -38,7 +38,7 @@ export function ServiceCards({ items, catalog = false }: { items: PublicService[
    {catalog && service.photo && <img className="catalog-card-photo" src={service.photo} alt="" width={320} height={200} loading="lazy" />}
    <div className={catalog ? 'catalog-card-body' : undefined}>
     <p className="eyebrow">{service.category}</p>
-    <h3><a href={`/teenused/${service.id}`}>{service.title}</a></h3>
+    <h3><a data-activity="open_service" href={`/teenused/${service.id}`}>{service.title}</a></h3>
     {catalog ? <>
      <p className="muted">{provider}</p>
      <p className="catalog-area"><MapPin size={14} aria-hidden="true" />{areas}</p>

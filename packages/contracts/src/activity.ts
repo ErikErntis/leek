@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-export const activityKinds = ['service', 'product', 'event', 'work'] as const;
+export const activityKinds = ['company', 'service', 'product', 'event', 'work'] as const;
 export type ActivityKind = typeof activityKinds[number];
-export const activityKindLabels = { service: 'Teenused', product: 'Tooted', event: 'Üritused', work: 'Töökuulutused' } as const;
+export const activityKindLabels = { company: 'Ettevõtted', service: 'Teenused', product: 'Tooted', event: 'Üritused', work: 'Töökuulutused' } as const;
 
 export const activityActions = {
+ company: ['view', 'website', 'email', 'phone', 'open_service', 'open_product', 'open_work'],
  service: ['view', 'profile', 'inquiry', 'email', 'package'],
  product: ['view', 'profile', 'inquiry', 'email', 'shop', 'variant'],
  event: ['view', 'profile', 'email', 'phone', 'register', 'tickets'],
@@ -13,6 +14,7 @@ export const activityActions = {
 export type ActivityAction = typeof activityActions[ActivityKind][number];
 export type ActivityMetric = ActivityAction | 'submitted';
 export const activityMetricLabels: Record<ActivityMetric, string> = {
+ website: 'Kodulehe klikid', open_service: 'Teenuste lingi klikid', open_product: 'Toodete lingi klikid', open_work: 'Töökuulutuste lingi klikid',
  view: 'Vaatamised', profile: 'Ettevõtte profiili avamised', inquiry: 'Päringu alustamise klikid',
  email: 'E-posti lingi klikid', package: 'Paketi valikud', shop: 'E-poe klikid', variant: 'Tootevariandi valikud',
  phone: 'Telefonilingi klikid', register: 'Registreerimislingi klikid', tickets: 'Piletilehe klikid',
@@ -22,7 +24,7 @@ export const activityMetricLabels: Record<ActivityMetric, string> = {
 export const activityEventSchema = z.object({
  kind: z.enum(activityKinds),
  listingId: z.uuid(),
- action: z.enum(['view', 'profile', 'inquiry', 'email', 'package', 'shop', 'variant', 'phone', 'register',
+ action: z.enum(['website', 'open_service', 'open_product', 'open_work', 'view', 'profile', 'inquiry', 'email', 'package', 'shop', 'variant', 'phone', 'register',
   'tickets', 'apply_portal', 'apply_email', 'apply_external', 'share']),
 }).strict().refine(({ kind, action }) => (activityActions[kind] as readonly ActivityAction[]).includes(action));
 export type ActivityEvent = z.output<typeof activityEventSchema>;

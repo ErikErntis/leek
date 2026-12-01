@@ -19,6 +19,7 @@ test('listing activity stores only counters and reports them to the correct comp
   }
   await database.exec(billingMigration);
   await database.exec(await readFile(new URL('../../../packages/db/migrations/0008_listing_activity.sql', import.meta.url), 'utf8'));
+  await database.exec(await readFile(new URL('../../../packages/db/migrations/0009_company_activity.sql', import.meta.url), 'utf8'));
   const db = drizzle(database, { schema }) as unknown as Parameters<typeof createListingActivity>[0];
   const [owner, other] = await db.insert(schema.users).values([
    { name: 'Owner', email: 'owner@activity.test' }, { name: 'Visitor', email: 'unrelated@activity.test' },
@@ -89,6 +90,18 @@ test('listing activity stores only counters and reports them to the correct comp
   assert.deepEqual(compared.previous.totals, { view: 11 });
   assert.deepEqual(compared.totals, report.totals);
   assert.deepEqual(compared.listings, report.listings);
+  const profile = { kind: 'company', listingId: first!.id };
+  for (const action of ['view', 'website', 'phone', 'email', 'open_work']) {
+   assert.equal((await send({ ...profile, action })).status, 204);
+  }
+  await send({ kind: 'company', listingId: second!.id, action: 'website' });
+  assert.equal((await send({ ...profile, action: 'tickets' })).status, 400);
+  const profileReport = await (await app.request(route + '?kind=company', { headers: { cookie: 'owner' } })).json();
+  assert.deepEqual(profileReport.totals, { view: 1, website: 1, phone: 1, email: 1, open_work: 1 });
+  assert.equal(profileReport.listings.length, 1);
+  assert.equal(profileReport.listings[0].listingId, first!.id);
+  const combined = await service.report(owner!.id, first!.id, { days: '30', kind: 'all' });
+  assert.equal(combined.totals.view, 3);
  } finally {
   await database.close();
  }

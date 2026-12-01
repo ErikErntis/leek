@@ -1,6 +1,6 @@
 import { and, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { companies, eventListings, inquiries, jobs, listingActivity, memberships, productListings, serviceListings, type createDatabase } from '@leek/db';
-import { eventInstant, type ActivityCounts, type ActivityEvent, type ActivityFilters, type ActivityKind, type ActivityMetric, type ActivityReport } from '@leek/contracts';
+import { companyDisplayName, eventInstant, type ActivityCounts, type ActivityEvent, type ActivityFilters, type ActivityKind, type ActivityMetric, type ActivityReport } from '@leek/contracts';
 import { CompanyError } from './company-service';
 
 type Database = ReturnType<typeof createDatabase>['db'];
@@ -23,6 +23,11 @@ function add(counts: ActivityCounts, action: ActivityMetric, count: number) {
 export function createListingActivity(db: Database) {
  async function findListing({ kind, listingId }: ActivityEvent) {
   switch (kind) {
+   case 'company': {
+    const [company] = await db.select({ id: companies.id, name: companies.name, brandName: companies.brandName })
+     .from(companies).where(and(eq(companies.id, listingId), publicCompany));
+    return company ? { companyId: company.id, title: companyDisplayName(company) } : null;
+   }
    case 'service': {
     const [row] = await db.select({ companyId: serviceListings.companyId, content: serviceListings.published })
      .from(serviceListings).innerJoin(companies, eq(serviceListings.companyId, companies.id))

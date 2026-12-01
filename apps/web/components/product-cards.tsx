@@ -17,7 +17,7 @@ export function ProductCards({ items, catalog = false }: { items: PublicProduct[
    catalog && <div className="catalog-no-photo" aria-hidden="true"><Package size={30} /></div>}
   <div className={catalog ? 'catalog-card-body' : undefined}>
    <p className="eyebrow">{item.content.category}</p>
-   <h3><a href={`/tooted/${item.id}`}>{item.content.title}</a></h3>
+   <h3><a data-activity="open_product" href={`/tooted/${item.id}`}>{item.content.title}</a></h3>
    <p className="muted">{companyDisplayName(item.company)}</p>
    {catalog && item.availability && <p className="catalog-stock" data-stock={item.availability}>{productAvailability[item.availability]}</p>}
    {catalog ? <div className="catalog-card-footer"><strong>{priceLabel(item)}</strong><ArrowRight size={17} aria-hidden="true" /></div> :
