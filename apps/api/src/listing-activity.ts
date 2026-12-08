@@ -1,6 +1,6 @@
 import { and, eq, gt, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { companies, eventListings, inquiries, jobs, listingActivity, memberships, productListings, serviceListings, type createDatabase } from '@leek/db';
-import { companyDisplayName, eventInstant, type ActivityCounts, type ActivityEvent, type ActivityFilters, type ActivityKind, type ActivityMetric, type ActivityReport } from '@leek/contracts';
+import { activityKinds, companyDisplayName, eventInstant, type AdminActivityMetrics, type AdminActivityReport, type ActivityCounts, type ActivityEvent, type ActivityFilters, type ActivityKind, type ActivityMetric, type ActivityReport } from '@leek/contracts';
 import { CompanyError } from './company-service';
 
 type Database = ReturnType<typeof createDatabase>['db'];
@@ -18,6 +18,22 @@ function reportDays(length: number) {
 
 function add(counts: ActivityCounts, action: ActivityMetric, count: number) {
  counts[action] = (counts[action] ?? 0) + count;
+}
+
+function emptyMetrics(): AdminActivityMetrics {
+ return { views: 0, clicks: 0, inquiries: 0, applications: 0, profileViews: 0, websiteClicks: 0 };
+}
+
+function accumulate(metrics: AdminActivityMetrics, kind: ActivityKind, action: ActivityMetric, count: number) {
+ if (action === 'view') {
+  metrics.views += count;
+  if (kind === 'company') metrics.profileViews += count;
+ } else if (action === 'submitted') {
+  metrics[kind === 'work' ? 'applications' : 'inquiries'] += count;
+ } else {
+  metrics.clicks += count;
+  if (action === 'website') metrics.websiteClicks += count;
+ }
 }
 
 export function createListingActivity(db: Database) {
@@ -65,6 +81,45 @@ export function createListingActivity(db: Database) {
      target: [listingActivity.companyId, listingActivity.day, listingActivity.kind, listingActivity.listingId, listingActivity.action],
      set: { total: sql`${listingActivity.total} + 1`, title: listing.title },
     });
+  },
+
+  async adminReport(filters: ActivityFilters): Promise<AdminActivityReport> {
+   const length = Number(filters.days);
+   const range = reportDays(length * 2);
+   const from = range[0]!, start = range[length]!, end = range[range.length - 1]!;
+   const currentActivity = sql<boolean>`${listingActivity.day} >= ${start}::date`;
+   const midnight = (day: string) => sql`(${day}::date::timestamp AT TIME ZONE 'Europe/Tallinn')`;
+   const currentInquiry = sql<boolean>`${inquiries.createdAt} >= ${midnight(start)}`;
+   const inquiryKind = sql<ActivityKind>`CASE ${inquiries.kind} WHEN 'work_application' THEN 'work' WHEN 'product' THEN 'product' ELSE 'service' END`;
+   const [events, forms, directory] = await Promise.all([
+    db.select({ id: listingActivity.companyId, kind: listingActivity.kind, action: listingActivity.action,
+     current: currentActivity, count: sql<number>`sum(${listingActivity.total})`.mapWith(Number) })
+     .from(listingActivity).where(and(gte(listingActivity.day, from), sql`${listingActivity.day} <= ${end}::date`,
+      filters.kind === 'all' ? undefined : eq(listingActivity.kind, filters.kind)))
+     .groupBy(listingActivity.companyId, listingActivity.kind, listingActivity.action, sql`4`),
+    db.select({ id: inquiries.companyId, kind: inquiryKind, current: currentInquiry, count: sql<number>`count(*)`.mapWith(Number) })
+     .from(inquiries).where(and(sql`${inquiries.createdAt} >= ${midnight(from)}`,
+      sql`${inquiries.createdAt} < ((${end}::date + 1)::timestamp AT TIME ZONE 'Europe/Tallinn')`,
+      filters.kind === 'all' ? undefined : sql`${inquiryKind} = ${filters.kind}`))
+     .groupBy(inquiries.companyId, inquiryKind, sql`3`),
+    db.select({ id: companies.id, name: companies.name, brandName: companies.brandName, status: companies.status }).from(companies),
+   ]);
+   const byKind = Object.fromEntries(activityKinds.map(kind => [kind, emptyMetrics()])) as AdminActivityReport['byKind'];
+   const current = emptyMetrics(), previous = emptyMetrics();
+   const byCompany = new Map<string, AdminActivityMetrics>();
+   for (const row of [...events, ...forms.map(row => ({ ...row, action: 'submitted' as const }))]) {
+    accumulate(row.current ? current : previous, row.kind, row.action, row.count);
+    if (!row.current) continue;
+    accumulate(byKind[row.kind], row.kind, row.action, row.count);
+    const metrics = byCompany.get(row.id) ?? emptyMetrics();
+    accumulate(metrics, row.kind, row.action, row.count);
+    byCompany.set(row.id, metrics);
+   }
+   return { start, end, current, previous, byKind,
+    companies: directory.filter(row => row.status === 'published' || byCompany.has(row.id))
+     .map(row => ({ id: row.id, name: companyDisplayName(row), metrics: byCompany.get(row.id) ?? emptyMetrics() }))
+     .sort((a,b) => b.metrics.views - a.metrics.views || a.name.localeCompare(b.name, 'et')),
+   };
   },
 
   async report(userId: string, companyId: string, filters: ActivityFilters): Promise<ActivityReport> {

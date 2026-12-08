@@ -1,6 +1,7 @@
 import type { SiteContent } from '@leek/contracts';
 import type { ReactNode } from 'react';
 import {
+  ChartNoAxesCombined,
   Settings,
   ArrowUpRight,
   ArrowRight,
@@ -217,6 +218,7 @@ const portalNav = [
 
 const adminNav = [
   ['Ülevaade', '/', LayoutDashboard],
+  ['Statistika', '/statistika', ChartNoAxesCombined],
   ['Ettevõtted', '/ettevotted', Building2],
   ['Sisu ülevaatus', '/ulevaatus', ShieldCheck],
   ['Profiilimuudatused', '/profiilimuudatused', FileText],

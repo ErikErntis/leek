@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -102,6 +103,25 @@ test('listing activity stores only counters and reports them to the correct comp
   assert.equal(profileReport.listings[0].listingId, first!.id);
   const combined = await service.report(owner!.id, first!.id, { days: '30', kind: 'all' });
   assert.equal(combined.totals.view, 3);
+  const adminRoute = '/v1/admin/activity';
+  const session = { headers: { cookie: 'owner' } };
+  assert.equal((await app.request(adminRoute)).status, 401);
+  assert.equal((await app.request(adminRoute, session)).status, 403);
+  await db.update(schema.users).set({ role: 'admin' }).where(eq(schema.users.id, owner!.id));
+  const adminResponse = await app.request(adminRoute, session);
+  assert.equal(adminResponse.status, 200, await adminResponse.clone().text());
+  const admin = await adminResponse.json();
+  assert.deepEqual(admin.current, { views: 3, clicks: 6, profileViews: 1, websiteClicks: 2, inquiries: 0, applications: 1 });
+  assert.equal(admin.previous.views, 11);
+  assert.equal(admin.byKind.event.views, 2);
+  assert.equal(admin.byKind.work.applications, 1);
+  assert.equal(admin.companies.length, 2);
+  assert.equal(admin.companies[0].metrics.websiteClicks, 1);
+  assert.doesNotMatch(JSON.stringify(admin), /customerId|unrelated@|snapshot/);
+  const eventsOnly = await (await app.request(adminRoute + '?days=7&kind=event', session)).json();
+  assert.equal(eventsOnly.current.views, 2);
+  assert.equal(eventsOnly.current.applications, 0);
+  assert.equal(eventsOnly.previous.views, 0);
  } finally {
   await database.close();
  }

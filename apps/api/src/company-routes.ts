@@ -277,6 +277,10 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     if (!input.success) return c.json({ error: 'Kontrolli lehe välju, värve, linke ja pilte.' }, 400);
     return c.json(await site.save(c.get('userId'), input.data.version, input.data.content, input.data.theme));
   });
+  routes.get('/v1/admin/activity', async c => {
+    if (!activity) return c.json({ error: 'Statistika pole seadistatud.' }, 503);
+    return c.json(await activity.adminReport(activityFiltersSchema.parse(c.req.query())));
+  });
   routes.get('/v1/admin/access', c => c.json({ role: 'admin' }));
   routes.get('/v1/admin/companies', async c => {
     const status = c.req.query('status') ?? 'pending';

@@ -41,3 +41,14 @@ export type ActivityReport = {
  daily: { day: string; counts: ActivityCounts }[];
  listings: { kind: ActivityKind; listingId: string; title: string; counts: ActivityCounts }[];
 };
+
+export type AdminActivityMetrics = {
+ views: number; clicks: number; inquiries: number; applications: number; profileViews: number; websiteClicks: number;
+};
+export type AdminActivityReport = {
+ start: string; end: string;
+ current: AdminActivityMetrics;
+ previous: AdminActivityMetrics;
+ byKind: Record<ActivityKind, AdminActivityMetrics>;
+ companies: { id: string; name: string; metrics: AdminActivityMetrics }[];
+};
