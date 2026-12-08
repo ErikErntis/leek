@@ -17,7 +17,7 @@ export function ReviewForm({ id }: { id: string }) {
       const response = await fetch(`/api/review/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, note: note.trim() }), signal: AbortSignal.timeout(20000) });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? 'Otsuse salvestamine ebaõnnestus. Värskenda lehte ja kontrolli staatust.');
-      router.refresh();
+      router.replace('/ulevaatus?done=1');
     } catch (error) { setError(error instanceof Error ? error.message : 'Ühendus ebaõnnestus.'); }
     finally { pending.current = false; setBusy(false); }
   }

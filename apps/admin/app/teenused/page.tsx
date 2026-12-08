@@ -23,18 +23,20 @@ async function decide(form: FormData) {
  const id = String(form.get('id') ?? '');
  const version = Number(form.get('version'));
  const parsed = reviewDecisionSchema.safeParse({ decision: form.get('decision'), note: form.get('note') });
- if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !Number.isSafeInteger(version) || version < 0 || !parsed.success) redirect('/teenused?invalid=1');
+ if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !Number.isSafeInteger(version) || version < 0 || !parsed.success) redirect('/teenused?invalid=1&id=' + encodeURIComponent(id));
  const response = await api(`/v1/admin/services/${id}/review`, { ...parsed.data, version });
- if (response.status === 409) redirect('/teenused?changed=1');
- if (!response.ok) redirect('/teenused?failed=1');
- redirect('/teenused?done=1');
+ if (response.status === 409) redirect('/teenused?changed=1&id=' + encodeURIComponent(id));
+ if (!response.ok) redirect('/teenused?failed=1&id=' + encodeURIComponent(id));
+ redirect('/ulevaatus?done=1');
 }
 
 export default async function ServiceReviews({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
- const [query, response] = await Promise.all([searchParams, api('/v1/admin/services')]);
+ const query = await searchParams;
+ const response = await api('/v1/admin/services' + (typeof query.id === 'string' ? '?id=' + encodeURIComponent(query.id) : ''));
  if (!response.ok) throw new Error('Teenuste järjekorda ei saanud laadida.');
  const { items } = await response.json() as { items: { listing: CompanyService; companyName: string }[] };
- return <WorkspaceShell kind="admin" active="/teenused" demo={false} siteUrl={process.env.SITE_URL}>
+ return <WorkspaceShell kind="admin" active="/ulevaatus" demo={false} siteUrl={process.env.SITE_URL}>
+  <a href="/ulevaatus" className="text-link">← Tagasi ülevaatusse</a>
   <div className="workspace-heading"><div><h1>Teenuste ülevaatus</h1><p>Kinnitatud teenused ilmuvad ettevõtte profiilil ja teenuste kataloogis.</p></div></div>
   {query.done && <p role="status">Otsus on salvestatud.</p>}
   {query.invalid && <p role="alert">Tagasilükkamisel lisa vähemalt 5 märgi pikkune põhjus.</p>}

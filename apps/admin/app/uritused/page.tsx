@@ -9,9 +9,12 @@ import { EventCancelForm } from '../../components/event-cancel-form';
 export const metadata = { title: 'Ürituste haldus' };
 
 export default async function EventAdmin({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
- const input = adminEventFiltersSchema.safeParse(await searchParams);
+ const params = await searchParams;
+ const focused = typeof params.id === 'string';
+ const input = adminEventFiltersSchema.safeParse(focused ? {} : params);
  const { status, q, offset } = input.success ? input.data : adminEventFiltersSchema.parse({});
  const query = new URLSearchParams({ status, q, offset: String(offset) });
+ if (focused) query.set('id', String(params.id));
  const data = await adminFetch(`/v1/admin/events?${query}`) as AdminEventList;
  const siteUrl = process.env.SITE_URL;
  function listHref(nextStatus: string, nextOffset = 0) {
@@ -20,9 +23,10 @@ export default async function EventAdmin({ searchParams }: { searchParams: Promi
   if (nextOffset) query.set('offset', String(nextOffset));
   return `/uritused?${query}`;
  }
- return <WorkspaceShell kind="admin" active="/uritused" siteUrl={siteUrl} demo={false} actions={<AdminLogout />}>
+ return <WorkspaceShell kind="admin" active="/ulevaatus" siteUrl={siteUrl} demo={false} actions={<AdminLogout />}>
+  <a href="/ulevaatus" className="text-link">← Tagasi ülevaatusse</a>
   <div className="workspace-heading"><div><h1>Ürituste haldus</h1><p>Vaata üle esitatud üritused ja halda avalikke üritusi.</p></div></div>
-  <nav className="admin-tabs" aria-label="Ürituste olek">
+  {!focused && <><nav className="admin-tabs" aria-label="Ürituste olek">
    {Object.entries(adminEventViews).map(([key, label]) => <a key={key} href={listHref(key)} aria-current={status === key ? 'page' : undefined}>{label}</a>)}
   </nav>
   <form action="/uritused" className="admin-form event-admin-search">
@@ -30,7 +34,7 @@ export default async function EventAdmin({ searchParams }: { searchParams: Promi
    <label>Otsi ürituse või ettevõtte nime järgi<input type="search" name="q" defaultValue={q} maxLength={120} /></label>
    <button type="submit" className="button">Otsi</button>
    {q && <a className="text-link" href={`/uritused?status=${status}`}>Tühjenda otsing</a>}
-  </form>
+  </form></>}
   {!data.items.length && <section className="panel empty-state"><h2>{status === 'pending' && !q && offset === 0 ? 'Ootel üritusi pole' : 'Sobivaid üritusi ei leitud'}</h2></section>}
   <div className="work-review-list">{data.items.map(({ listing, companyName, companyId, isPublic }) => {
    const event = listing.content;
@@ -62,7 +66,7 @@ export default async function EventAdmin({ searchParams }: { searchParams: Promi
       {publicUrl && <a className="text-link" href={publicUrl}>Ava ürituse avalik leht ↗</a>}
       {listing.note && <p className="admin-description"><strong>Ülevaatuse märkus</strong><br />{listing.note}</p>}
       {listing.cancelledAt && <p className="admin-description"><strong>Tühistamise põhjus</strong><br />{listing.cancellationReason}</p>}
-      {listing.status === 'pending' && <ListingReviewForm id={listing.id} version={listing.version} kind="events" />}
+      {listing.status === 'pending' && <ListingReviewForm id={listing.id} version={listing.version} kind="events" returnToQueue={focused} />}
       {isPublic && <EventCancelForm id={listing.id} version={listing.version} />}
      </aside>
     </div>

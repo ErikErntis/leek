@@ -1,3 +1,4 @@
+import { awaitingEventReview } from './review-queue';
 import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { companies, companyMedia, eventListings, memberships, type createDatabase } from '@leek/db';
 import { adminEventPageSize, canManageEvents, companyDisplayName, eventCatalogPageSize, eventInstant, eventSubmitSchema, type CompanyEvent, type EventAction, type EventCatalogFilters, type AdminEventFilters, type AdminEventList, type PublicEvent, type PublicEventCatalog } from '@leek/contracts';
@@ -22,7 +23,7 @@ const notCancelled = isNull(eventListings.cancelledAt);
 const activeEvent = sql`${end} > CURRENT_TIMESTAMP`;
 const liveEvent = sql<boolean>`coalesce((${publishedEvent} AND ${notCancelled} AND ${activeEvent}), false)`;
 const adminEventConditions = {
- pending: and(notCancelled, eq(eventListings.reviewState, 'pending')),
+ pending: awaitingEventReview,
  published: liveEvent,
  returned: and(notCancelled, eq(eventListings.reviewState, 'returned')),
  draft: and(notCancelled, eq(eventListings.reviewState, 'draft')),
@@ -74,11 +75,12 @@ export function createEventListings(db:Database) {
    };
    return { id: row.id, content, company: { slug: row.company.slug, name: companyDisplayName(row.company) }, status };
   },
-  async adminList({ status, q, offset }: AdminEventFilters): Promise<AdminEventList> {
+  async adminList({ status, q, offset }: AdminEventFilters, id?: string): Promise<AdminEventList> {
    const rows = await db.select({ listing: eventListings, company: publicEventCompany, isPublic: liveEvent })
     .from(eventListings).innerJoin(companies, eq(companies.id, eventListings.companyId))
     .where(and(
      adminEventConditions[status],
+     id ? eq(eventListings.id, id) : undefined,
      q ? sql`strpos(lower(concat_ws(' ', ${eventListings.content}->>'title',
       ${eventListings.published}->>'title', ${companies.name}, ${companies.brandName})), lower(${q})) > 0` : undefined,
     ))

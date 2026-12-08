@@ -1,3 +1,4 @@
+import { reviewQueue } from './review-queue';
 import { and, eq, gte, desc, count, sql } from 'drizzle-orm';
 import { companies, companyContacts, memberships, users, type createDatabase } from '@leek/db';
 import { privateCompanySchema, type CompanySubmission } from '@leek/contracts';
@@ -15,6 +16,7 @@ export function createCompanyService(db: Database) {
     return privateCompanySchema.parse({ ...company, createdAt: company.createdAt.toISOString(), reviewedAt: company.reviewedAt?.toISOString() ?? null, contact: contact ?? null });
   }
   return {
+    reviewQueue: () => reviewQueue(db),
     async isAdmin(userId: string) {
       const [user] = await db.select({ role: users.role }).from(users).where(eq(users.id, userId));
       return user?.role === 'admin';

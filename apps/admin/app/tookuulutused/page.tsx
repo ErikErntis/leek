@@ -12,10 +12,13 @@ export default async function WorkReviews({ searchParams }: { searchParams: Prom
  const query = await searchParams;
  const value = Number(query.offset ?? 0);
  const offset = Number.isSafeInteger(value) && value >= 0 && value <= 100000 ? value : 0;
- const data = await adminFetch(`/v1/admin/work?offset=${offset}`) as Queue;
- return <WorkspaceShell kind="admin" active="/tookuulutused" siteUrl={process.env.SITE_URL} demo={false} actions={<AdminLogout />}>
+ const focused = typeof query.id === 'string';
+ const params = new URLSearchParams(focused ? { id: String(query.id) } : { offset: String(offset) });
+ const data = await adminFetch(`/v1/admin/work?${params}`) as Queue;
+ return <WorkspaceShell kind="admin" active="/ulevaatus" siteUrl={process.env.SITE_URL} demo={false} actions={<AdminLogout />}>
+  <a href="/ulevaatus" className="text-link">← Tagasi ülevaatusse</a>
   <div className="workspace-heading"><div><h1>Töökuulutuste ülevaatus</h1><p>Vaata üle tööpakkumised ja tööampsud. Kinnitamisel avaldatakse esitatud versioon.</p></div></div>
-  <p className="muted">Vanemad taotlused on eespool. Lehel kuni 40 kuulutust.</p>
+  {!focused && <p className="muted">Vanemad taotlused on eespool. Lehel kuni 40 kuulutust.</p>}
   {!data.items.length && <section className="panel empty-state"><h2>Ootel kuulutusi pole</h2><p>Esitatud tööpakkumised ja tööampsud ilmuvad siia ülevaatuseks.</p></section>}
   <div className="work-review-list">{data.items.map(({ listing, companyName }) => {
    const c = listing.content;
@@ -33,7 +36,7 @@ export default async function WorkReviews({ searchParams }: { searchParams: Prom
      <h3>Töö kirjeldus</h3><p className="admin-description">{c.description}</p>
      {c.requirements && <><h3>Nõudmised</h3><p className="admin-description">{c.requirements}</p></>}
      {c.benefits && <><h3>Tööandja pakub</h3><p className="admin-description">{c.benefits}</p></>}
-    </div><aside><ListingReviewForm id={listing.id} version={listing.version} kind="work" /></aside></div>
+    </div><aside><ListingReviewForm id={listing.id} version={listing.version} kind="work" returnToQueue={focused} /></aside></div>
    </article>;
   })}</div>
   <nav className="admin-pagination" aria-label="Ülevaatuse leheküljed">

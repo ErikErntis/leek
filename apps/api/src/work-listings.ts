@@ -1,15 +1,11 @@
-import { and, asc, desc, eq, isNull, or } from 'drizzle-orm';
+import { awaitingWorkReview as awaitingReview } from './review-queue';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { companies, jobs, memberships, type createDatabase } from '@leek/db';
 import { blankWork, canManageWork, workDeadline, workLoads, workSubmitSchema, workToday, type CompanyWork, type WorkAction, type WorkContent } from '@leek/contracts';
 import { CompanyError } from './company-service';
 
 type Database = ReturnType<typeof createDatabase>['db'];
 type Row = typeof jobs.$inferSelect;
-const awaitingReview = and(
- or(eq(jobs.reviewState, 'pending'), and(isNull(jobs.reviewState), eq(jobs.status, 'pending'))),
- or(eq(jobs.status, 'pending'), eq(jobs.status, 'published')),
-);
-
 function ownListing(row: Row): CompanyWork {
  const legacy: WorkContent = {
   ...blankWork('job'), title: row.title, description: row.description,
@@ -36,9 +32,9 @@ export function createWorkListings(db: Database) {
   return company.companies;
  }
  return {
-  async queue(offset = 0) {
+  async queue(offset = 0, id?: string) {
    const rows = await db.select({ listing: jobs, companyName: companies.name, brandName: companies.brandName })
-    .from(jobs).innerJoin(companies, eq(jobs.companyId, companies.id)).where(awaitingReview)
+    .from(jobs).innerJoin(companies, eq(jobs.companyId, companies.id)).where(and(awaitingReview, id ? eq(jobs.id, id) : undefined))
     .orderBy(asc(jobs.updatedAt), asc(jobs.id)).limit(41).offset(offset);
    return { items: rows.slice(0, 40).map(row => ({ listing: ownListing(row.listing), companyName: row.brandName || row.companyName })), hasMore: rows.length > 40 };
   },

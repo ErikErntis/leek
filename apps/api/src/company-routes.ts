@@ -156,8 +156,10 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     return c.json(await listings.save(c.get('userId'), c.req.param('id'), input.data));
   });
   routes.get('/v1/admin/services', async c => {
+    const id = c.req.query('id');
+    if (id !== undefined && !validId(id)) return c.notFound();
     if (!listings) return c.json({ error: 'Teenused pole seadistatud.' }, 503);
-    return c.json({ items: await listings.queue() });
+    return c.json({ items: await listings.queue(id) });
   });
   routes.post('/v1/admin/services/:id/review', async c => {
     if (!listings) return c.json({ error: 'Teenused pole seadistatud.' }, 503);
@@ -169,10 +171,12 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     return c.json(await listings.review(c.req.param('id'), version, decision.data.decision, decision.data.note));
   });
   routes.get('/v1/admin/work', async c => {
+    const id = c.req.query('id');
+    if (id !== undefined && !validId(id)) return c.notFound();
     if (!work) return c.json({ error: 'Töökuulutused pole seadistatud.' }, 503);
     const offset = Number(c.req.query('offset') ?? 0);
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return c.notFound();
-    return c.json(await work.queue(offset));
+    return c.json(await work.queue(offset, id));
   });
   routes.post('/v1/admin/work/:id/review', async c => {
     if (!work) return c.json({ error: 'Töökuulutused pole seadistatud.' }, 503);
@@ -183,10 +187,12 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     return c.json(await work.review(c.req.param('id'), body.version, input.data.decision, input.data.note));
   });
   routes.get('/v1/admin/events', async c => {
+    const id = c.req.query('id');
+    if (id !== undefined && !validId(id)) return c.notFound();
     if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
     const filters = adminEventFiltersSchema.safeParse(c.req.query());
     if (!filters.success) return c.json({ error: 'Kontrolli ürituste filtreid.' }, 400);
-    return c.json(await events.adminList(filters.data));
+    return c.json(await events.adminList(filters.data, id));
   });
   routes.post('/v1/admin/events/:id/review', async c => {
     if (!events) return c.json({ error: 'Üritused pole seadistatud.' }, 503);
@@ -281,6 +287,7 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     if (!activity) return c.json({ error: 'Statistika pole seadistatud.' }, 503);
     return c.json(await activity.adminReport(activityFiltersSchema.parse(c.req.query())));
   });
+  routes.get('/v1/admin/reviews', async c => c.json(await service!.reviewQueue()));
   routes.get('/v1/admin/access', c => c.json({ role: 'admin' }));
   routes.get('/v1/admin/companies', async c => {
     const status = c.req.query('status') ?? 'pending';

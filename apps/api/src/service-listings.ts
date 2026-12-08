@@ -80,10 +80,10 @@ export function createServiceListings(db: Database) {
    return saved ?? conflict();
   },
 
-  async queue() {
+  async queue(id?: string) {
    return db.select({ listing: serviceListings, companyName: companies.name }).from(serviceListings)
     .innerJoin(companies, eq(companies.id, serviceListings.companyId))
-    .where(eq(serviceListings.status, 'pending')).orderBy(serviceListings.updatedAt);
+    .where(and(eq(serviceListings.status, 'pending'), id ? eq(serviceListings.id, id) : undefined)).orderBy(serviceListings.updatedAt);
   },
 
   async review(id: string, version: number, decision: 'approve' | 'reject', note: string) {

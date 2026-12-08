@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
-export function ListingReviewForm({ id, version, kind }: { id: string; version: number; kind: 'work' | 'events' }) {
+export function ListingReviewForm({ id, version, kind, returnToQueue = false }: { returnToQueue?: boolean; id: string; version: number; kind: 'work' | 'events' }) {
  const router = useRouter();
  const pending = useRef(false);
  const [decision, setDecision] = useState<'approve' | 'reject'>('approve');
@@ -25,7 +25,8 @@ export function ListingReviewForm({ id, version, kind }: { id: string; version: 
    if (response.status === 401) { router.push('/logi-sisse'); return; }
    const data = await response.json().catch(() => null);
    if (!response.ok) throw new Error(data?.error ?? 'Otsuse salvestamine ebaõnnestus. Värskenda järjekorda ja proovi uuesti.');
-   router.refresh();
+   if (returnToQueue) router.replace('/ulevaatus?done=1');
+   else router.refresh();
   } catch (error) {
    setError(error instanceof Error ? error.message : 'Ühendus ebaõnnestus.');
   } finally { pending.current = false; setBusy(false); }

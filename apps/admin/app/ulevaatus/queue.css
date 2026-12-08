@@ -1,0 +1,10 @@
+.review-queue .workspace-heading,.review-queue .admin-tabs { flex-wrap: wrap; }
+.review-queue .admin-tabs span { margin-left: 5px; font-variant-numeric: tabular-nums; }
+.review-queue .table-wrap { padding: 0; }
+.review-queue :is(th,td) { padding: 15px 20px; }
+.review-queue td:first-child { white-space: normal; min-width: 175px; overflow-wrap: anywhere; }
+.review-queue td:last-child { text-align: right; }
+.review-queue tbody tr:hover { background: var(--soft); }
+.review-queue td strong { font-size: 14px; }
+.review-queue td small { font-size: 12px; }
+.review-queue .empty-state h2 { margin-bottom: 12px; }
