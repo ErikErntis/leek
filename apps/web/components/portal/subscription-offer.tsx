@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { ArrowRight, Check, Sparkles, ShieldCheck } from 'lucide-react';
-import { Brand } from '@leek/ui';
+import { Brand, NotificationBell } from '@leek/ui';
 import type { Plan } from '@leek/contracts';
 import type { PortalCompany, PortalData } from '../../lib/portal';
 import { LogoutButton } from '../auth/logout-button';
@@ -63,7 +63,7 @@ export function SubscriptionOffer({ company, plans, available }: {
 
   return (
     <div className="subscription-offer">
-      <header className="subscription-topbar"><Brand /><LogoutButton /></header>
+      <header className="subscription-topbar"><Brand /><NotificationBell /><LogoutButton /></header>
       <main id="main" className="subscription-stage">
         <section className="subscription-intro" aria-labelledby="offer-title">
           <span className="subscription-approved"><ShieldCheck size={17} aria-hidden="true" /> ETTEVÕTE ON KINNITATUD</span>

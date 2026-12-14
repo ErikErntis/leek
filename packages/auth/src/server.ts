@@ -16,7 +16,7 @@ export function createAuth(db: ReturnType<typeof createDatabase>['db'], config: 
     trustedOrigins.push(admin.origin);
   }
   return betterAuth({
-    appName: 'LEEK',
+    appName: 'Loode24',
     secret: config.secret,
     baseURL: url.origin,
     basePath: '/api/auth',

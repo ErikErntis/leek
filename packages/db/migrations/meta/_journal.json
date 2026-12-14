@@ -71,6 +71,20 @@
       "when": 1796119200000,
       "tag": "0009_company_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796716800000,
+      "tag": "0010_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797206400000,
+      "tag": "0011_loode24_brand",
+      "breakpoints": true
     }
   ]
 }

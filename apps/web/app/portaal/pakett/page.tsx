@@ -21,7 +21,7 @@ export default async function PackagePage({ searchParams }: { searchParams: Prom
       <h2>{data.plans.find(p => p.id === company.plan)?.name} on aktiivne</h2>
       {query.payment === 'success' && <p>Aitäh! Sinu pakett on aktiveeritud.</p>}
       <p>Kehtib kuni {company.paidUntil ? new Intl.DateTimeFormat('et-EE').format(new Date(company.paidUntil)) : ''}.</p>
-      <p>Automaatset pikenemist ei ole. Aktiivse aastapaketi muutmiseks võta ühendust LEEKi halduriga.</p>
+      <p>Automaatset pikenemist ei ole. Aktiivse aastapaketi muutmiseks võta ühendust Loode24 halduriga.</p>
       <a href={`/portaal?company=${company.id}`} className="button">Tagasi töölauale</a>
     </section> : query.payment === 'success' ? <PaymentStatus key={company.id} checkFailed={company.paymentCheckFailed} /> : <PackageChoice key={company.id} company={company} plans={data.plans} available={data.checkoutAvailable} />}
   </PortalShell>;

@@ -45,7 +45,7 @@ export async function SiteHeader() {
           <summary aria-label="Ava menüü"><Menu aria-hidden="true" /></summary>
           <nav aria-label="Mobiilinavigatsioon">
             {links.map(([title, href]) => <a href={href} key={href}>{title}</a>)}
-            {session ? <><a href={customerInboxPath}>Minu päringud</a><a href="/portaal">Minu ettevõte</a><LogoutButton /></> : <><a href="/logi-sisse">Logi sisse</a><a href="/liitu">Liitu LEEKiga</a></>}
+            {session ? <><a href={customerInboxPath}>Minu päringud</a><a href="/portaal">Minu ettevõte</a><LogoutButton /></> : <><a href="/logi-sisse">Logi sisse</a><a href="/liitu">Liitu Loode24-ga</a></>}
           </nav>
         </details>
       </div>

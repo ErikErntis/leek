@@ -7,7 +7,7 @@ function secretKey() {
  const encoded = process.env.LEEK_WIX_CREDENTIALS_KEY ?? '';
  const key = Buffer.from(encoded, 'base64');
  if (key.length !== 32 || key.toString('base64') !== encoded) {
-  throw new CompanyError(409, 'Wixi ühendus pole seadistatud. Võta ühendust LEEKi halduriga.');
+  throw new CompanyError(409, 'Wixi ühendus pole seadistatud. Võta ühendust Loode24 halduriga.');
  }
  return key;
 }

@@ -327,7 +327,7 @@ export function ProductPortal({ company, initial }: { company: PortalCompany; in
    </form>
    {catalog && <section className="panel product-section">
     <h2>Vali imporditavad tooted</h2>
-    <p>{canPublish ? 'Valitud tooted avaldatakse LEEKis kohe. Hind ja saadavus uuenevad e-poest.'
+    <p>{canPublish ? 'Valitud tooted avaldatakse Loode24-s kohe. Hind ja saadavus uuenevad e-poest.'
      : 'Valitud tooted lisatakse mustandina. Pärast ettevõtte kinnitamist saad need korraga avaldada.'}</p>
     {availableCatalogItems.length > 0 && <label>
      <input type="checkbox" disabled={busy} checked={availableCatalogItems.every(item => checked.includes(item.sourceId))} onChange={event => {

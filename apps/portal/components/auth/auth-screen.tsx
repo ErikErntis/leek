@@ -19,7 +19,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       </header>
 
       <main className={styles.main}>
-        <section className={styles.intro} aria-label="LEEKi iseteenindus">
+        <section className={styles.intro} aria-label="Loode24 iseteenindus">
           <span className={styles.eyebrow}>LOODE-EESTI ETTEVÕTJALE</span>
           <h2>Hea koostöö<br />algab <span>lähedalt.</span></h2>
           <p className={styles.introText}>
@@ -36,7 +36,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         </section>
 
         <section className={styles.formPanel} aria-labelledby="auth-title">
-          <span className={styles.formEyebrow}>LEEKI ISETEENINDUS</span>
+          <span className={styles.formEyebrow}>Loode24 ISETEENINDUS</span>
           <h1 id="auth-title">{register ? 'Tere tulemast meie sekka.' : 'Hea sind jälle näha.'}</h1>
           <p className={styles.formIntro}>
             {register
@@ -52,7 +52,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       </main>
 
       <footer className={styles.footer}>
-        <span>LEEK · Loode-Eesti ettevõtlusklubi</span>
+        <span>Loode24 · Loode-Eesti ettevõtlusklubi</span>
         <a href={siteUrl}>Koos kasvab Loode-Eesti. <ArrowUpRight size={13} aria-hidden="true" /></a>
       </footer>
     </div>

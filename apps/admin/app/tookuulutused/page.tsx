@@ -31,7 +31,7 @@ export default async function WorkReviews({ searchParams }: { searchParams: Prom
       ['Töökorraldus', workModes[c.mode]], ['Koormus', workLoads[c.load]],
       ['Tasu', workPayLabel(c)], ['Vastamise tähtaeg', date(c.deadline)],
       ...(c.kind === 'gig' ? [['Algus', date(c.startsOn)], ['Lõpp', date(c.endsOn)], ['Kestus', c.duration || 'Kokkuleppel'], ['Inimeste arv', String(c.people)]] : []),
-      ['Kandideerimine', c.contactMethod === 'portal' ? 'LEEKi portaalis' : c.contactMethod === 'email' ? c.contactEmail : c.contactUrl],
+      ['Kandideerimine', c.contactMethod === 'portal' ? 'Loode24 portaalis' : c.contactMethod === 'email' ? c.contactEmail : c.contactUrl],
      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
      <h3>Töö kirjeldus</h3><p className="admin-description">{c.description}</p>
      {c.requirements && <><h3>Nõudmised</h3><p className="admin-description">{c.requirements}</p></>}

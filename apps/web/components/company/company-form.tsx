@@ -90,7 +90,7 @@ export function CompanyForm({ selectedPlan }: { selectedPlan?: PricingPlan }) {
 
   return <div className={styles.page}>
     <div className={styles.shell}>
-      <header className={styles.intro}><span className={styles.eyebrow}>LIITUMINE LEEKIGA</span><h1>Teeme sinu ettevõtte nähtavaks.</h1><p>Tutvusta oma tegemisi ja leia oma koht Loode-Eesti ettevõtjate seas.</p></header>
+      <header className={styles.intro}><span className={styles.eyebrow}>LIITUMINE Loode24-ga</span><h1>Teeme sinu ettevõtte nähtavaks.</h1><p>Tutvusta oma tegemisi ja leia oma koht Loode-Eesti ettevõtjate seas.</p></header>
       <div className={styles.layout}>
         <aside className={styles.sidebar}>
           <ol className={styles.steps} aria-label="Ettevõtte lisamise etapid">{steps.map((title, index) => <li key={title} aria-current={step === index ? 'step' : undefined} className={index < step ? styles.complete : ''}><span>{index < step ? <Check size={17} aria-hidden="true" /> : `0${index + 1}`}</span><div><small>SAMM {index + 1}</small><strong>{title}</strong></div></li>)}</ol>
@@ -98,7 +98,7 @@ export function CompanyForm({ selectedPlan }: { selectedPlan?: PricingPlan }) {
           <div className={styles.plan}><small>{selectedPlan ? 'VALITUD PAKETT' : 'ETTEVÕTTE PAKETT'}</small><strong>{selectedPlan ? selectedPlan.name : 'Paketi saad valida hiljem'}</strong>{selectedPlan && <p>{formatAnnualPrice(selectedPlan.annualPrice)} / aastas · esialgne hind</p>}<p>Paketti saad jooksvalt vahetada. Tasulise paketi eest tasumine toimub pärast ettevõtte konto kinnitamist.</p></div>
         </aside>
         <section className={styles.panel} aria-labelledby={`${id}-title`}>
-          <div className={styles.preview}>Andmed saadetakse LEEKi haldurile ülevaatamiseks. Ettevõte avaldatakse pärast kinnitamist.</div>
+          <div className={styles.preview}>Andmed saadetakse Loode24 haldurile ülevaatamiseks. Ettevõte avaldatakse pärast kinnitamist.</div>
           <div className={styles.panelTitle}><span>0{step + 1} / 03</span><h2 ref={heading} tabIndex={-1} id={`${id}-title`}>{steps[step]}</h2><p>{['Alustame nimest ja sellest, millega teie ettevõte tegeleb.', 'Aita klientidel teid leida ja meil teiega ühendust võtta.', 'Räägi oma ettevõttest nii, nagu tutvustaksid seda uuele naabrile.'][step]}</p></div>
           <form ref={form} method="post" noValidate onSubmit={submit} aria-busy={sending}>
             <fieldset disabled={sending} className={styles.formBody}>
@@ -117,7 +117,7 @@ export function CompanyForm({ selectedPlan }: { selectedPlan?: PricingPlan }) {
               <div className={styles.sectionLabel}>AVALIKUD KONTAKTID</div>
               <div className={styles.grid}>{field('email', 'Ettevõtte e-post', { type: 'email', max: 254, placeholder: 'info@ettevote.ee' })}{field('phone', 'Ettevõtte telefon', { type: 'tel', optional: true, max: 30, placeholder: '+372 …' })}</div>
               {field('website', 'Koduleht', { type: 'url', optional: true, max: 500, placeholder: 'https://ettevote.ee' })}
-              <div className={styles.privateNote}><LockKeyhole size={18} aria-hidden="true" /><div><strong>Kontaktisik LEEKiga suhtlemiseks</strong><p>Need andmed on mõeldud haldurile. Neid ei kuvata avalikul ettevõtte profiilil.</p></div></div>
+              <div className={styles.privateNote}><LockKeyhole size={18} aria-hidden="true" /><div><strong>Kontaktisik Loode24-ga suhtlemiseks</strong><p>Need andmed on mõeldud haldurile. Neid ei kuvata avalikul ettevõtte profiilil.</p></div></div>
               <div className={styles.grid}>{field('contactName', 'Kontaktisiku nimi', { autoComplete: 'name' })}{field('contactRole', 'Amet või roll', { optional: true, placeholder: 'Näiteks juhatuse liige' })}{field('contactEmail', 'Kontaktisiku e-post', { type: 'email', max: 254, autoComplete: 'email' })}{field('contactPhone', 'Kontaktisiku telefon', { type: 'tel', optional: true, max: 30, autoComplete: 'tel' })}</div>
             </div>}
             {step === 2 && <div className={styles.stack}>
@@ -125,7 +125,7 @@ export function CompanyForm({ selectedPlan }: { selectedPlan?: PricingPlan }) {
               {field('tagline', 'Lühitutvustus', { max: 160, placeholder: 'Ühe lausega: mida teete ja kellele?' })}<p className={styles.hint}>{values.tagline.length} / 160 · kuvatakse ettevõtte kaardil.</p>
               {field('description', 'Ettevõtte kirjeldus', { max: 3000, multiline: true, placeholder: 'Millega tegelete? Mis teeb teie ettevõtte eriliseks? Millist abi või koostööd pakute?' })}<p className={styles.hint}>{values.description.length} / 3000</p>
               <div data-field="regionConfirmed"><label className={styles.confirm}><input type="checkbox" checked={values.regionConfirmed} onChange={event => update('regionConfirmed', event.target.checked)} aria-invalid={Boolean(errors.regionConfirmed)} aria-describedby={errors.regionConfirmed ? `${id}-region-error` : undefined} /><span>Kinnitan, et ettevõte tegutseb Loode-Eestis.</span></label>{errors.regionConfirmed && <p id={`${id}-region-error`} className={styles.error}>{errors.regionConfirmed}</p>}</div>
-              <div className={styles.nextNote}><strong>Mis saab edasi?</strong><p>Pärast esitamist vaatab LEEKi haldur ettevõtte andmed üle. Tasulise paketi eest saad tasuda pärast ettevõtte konto kinnitamist.</p></div>
+              <div className={styles.nextNote}><strong>Mis saab edasi?</strong><p>Pärast esitamist vaatab Loode24 haldur ettevõtte andmed üle. Tasulise paketi eest saad tasuda pärast ettevõtte konto kinnitamist.</p></div>
             </div>}
             <div className={styles.actions}>{step > 0 ? <button type="button" onClick={() => move(step - 1)} className={styles.back}><ArrowLeft size={17} />Tagasi</button> : <span /> }<button type="submit" disabled={!ready || sending} className={styles.submit}>{sending ? 'Saadan andmeid…' : step === 2 ? 'Esita ettevõte kinnitamiseks' : 'Jätka'}<ArrowRight size={17} aria-hidden="true" /></button></div>
             </fieldset>

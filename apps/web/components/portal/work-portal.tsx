@@ -44,7 +44,7 @@ function WorkPreview({ content, company }: { content: WorkContent; company: stri
    <h3>Ühenduse võtmine</h3>
    {content.contactMethod === 'url' ? <p>Kandideeri välisel lehel <ArrowUpRight size={15} aria-hidden="true" /><br />{content.contactUrl || 'Link lisamata'}</p> :
     content.contactMethod === 'email' ? <p>{content.contactEmail || 'E-post lisamata'}<br /><span className="muted">E-kirja teema „Kandideerimine: {content.title}“</span></p> :
-     <p><MessageCircle size={15} aria-hidden="true" /> Võta ühendust LEEKi portaalis</p>}
+     <p><MessageCircle size={15} aria-hidden="true" /> Võta ühendust Loode24 portaalis</p>}
   </section>
  </article>;
 }
@@ -242,10 +242,10 @@ export function WorkPortal({ company, initial }: { company: PortalCompany; initi
       {text('description', content.kind === 'gig' ? 'Ülesande kirjeldus *' : 'Töö kirjeldus *', true)}
       {text('requirements', content.kind === 'gig' ? 'Vajalikud oskused ja töövahendid' : 'Ootused kandidaadile', true)}
       {text('benefits', 'Mida pakume', true)}
-      {select('contactMethod', 'Kuidas huviline ühendust võtab?', { url: 'Väline kandideerimislink', email: 'E-post', portal: 'LEEKi portaal' })}
+      {select('contactMethod', 'Kuidas huviline ühendust võtab?', { url: 'Väline kandideerimislink', email: 'E-post', portal: 'Loode24 portaal' })}
       {content.contactMethod === 'email' && text('contactEmail', 'E-posti aadress *', false, { type: 'email', maxLength: 254 })}
       {content.contactMethod === 'url' && text('contactUrl', 'Kandideerimislink *', false, { type: 'url', maxLength: 2048, placeholder: 'https://www.cvkeskus.ee/...' })}
-      {content.contactMethod === 'portal' && <p className="work-note">Huvilise sõnum jõuab ettevõtte päringute vaatesse. Vestluse alustamiseks logib huviline LEEKi sisse.</p>}
+      {content.contactMethod === 'portal' && <p className="work-note">Huvilise sõnum jõuab ettevõtte päringute vaatesse. Vestluse alustamiseks logib huviline Loode24 portaali sisse.</p>}
      </div>
     </fieldset>
     <div className="work-savebar"><span className="muted">{dirty ? 'Salvestamata muudatused' : 'Täida kuulutuse andmed'}</span>

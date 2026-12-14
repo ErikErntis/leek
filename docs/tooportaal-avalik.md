@@ -12,7 +12,7 @@ Kandideerimise nupp järgib kinnitatud kuulutuse valikut:
 
 - e-post: avab kasutaja e-posti rakenduse;
 - väline HTTPS-link: avab tööandja kandideerimislehe;
-- LEEKi portaal: küsib sisselogimist, saadab tutvustava sõnumi tööandja päringute hulka ning võimaldab vestlust jätkata. Esimene versioon kasutab tekstisõnumit.
+- Loode24 portaal: küsib sisselogimist, saadab tutvustava sõnumi tööandja päringute hulka ning võimaldab vestlust jätkata. Esimene versioon kasutab tekstisõnumit.
 
 ## Kinnitatud sisu
 

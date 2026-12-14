@@ -9,7 +9,7 @@ export function RegionNotice({ compact = false }: { compact?: boolean }) {
         {!compact && <strong>Loode-Eesti ettevõtetele</strong>}
         <p>{compact
           ? 'Ettevõtte saab lisada ainult juhul, kui see tegutseb Loode-Eestis.'
-          : 'LEEKi ettevõtluskeskkond on mõeldud ainult Loode-Eestis tegutsevatele ettevõtetele.'}</p>
+          : 'Loode24 ettevõtluskeskkond on mõeldud ainult Loode-Eestis tegutsevatele ettevõtetele.'}</p>
       </div>
     </aside>
   );

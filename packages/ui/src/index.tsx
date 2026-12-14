@@ -1,3 +1,5 @@
+import { NotificationBell } from './notification-bell';
+export { NotificationBell };
 import type { SiteContent } from '@leek/contracts';
 import type { ReactNode } from 'react';
 import {
@@ -19,40 +21,9 @@ import { companyDisplayName, type Company } from '@leek/contracts';
 
 export function Brand({ href = '/' }: { href?: string }) {
   return (
-    <a href={href} className="brand" aria-label="LEEK avaleht">
-      <svg
-        width={34}
-        height={46}
-        viewBox="0 0 40 54"
-        aria-hidden="true"
-        focusable="false"
-        style={{
-          flexShrink: 0,
-          fill: 'var(--petrol, #005b63)',
-          stroke: 'none',
-        }}
-      >
-        <path
-          fillRule="evenodd"
-          d="
-            M23 1
-            C24 12 5 20 3 33
-            C1 42 7 49 16 53
-            C10 47 9 41 12 35
-            C16 27 30 20 23 1
-            Z
-
-            M28 13
-            C39 24 40 32 35 40
-            C32 45 25 49 21 53
-            C21 45 27 40 30 34
-            C34 27 32 20 28 13
-            Z
-          "
-        />
-      </svg>
-
-      <strong>LEEK</strong>
+    <a href={href} className="brand" aria-label="Loode24 avaleht">
+      <img className="brand-icon" src="/icon.png" width={34} height={34} alt="" />
+      <strong>Loode24</strong>
 
       <span>
         Loode-Eesti 
@@ -86,7 +57,7 @@ export function PublicHeader({
           </a>
 
           <a className="button small" href="/liitu">
-            Liitu LEEKiga <ArrowRight size={16} />
+            Liitu Loode24-ga <ArrowRight size={16} />
           </a>
         </div>
 
@@ -109,7 +80,7 @@ export function PublicHeader({
 }
 
 export function Footer({ description = 'Kohalikud tegijad. Ühised võimalused.\nLoode-Eesti ettevõtlus saab kokku siin.',
- copyright = 'LEEK · Loode-Eesti ettevõtlusklubi', signature = 'Koos on rohkem võimalik.', content,
+ copyright = 'Loode24 · Loode-Eesti ettevõtlusklubi', signature = 'Koos on rohkem võimalik.', content,
 }: { description?: string; copyright?: string; signature?: string; content?: SiteContent } = {}) {
   return (
     <footer className="footer">
@@ -128,7 +99,7 @@ export function Footer({ description = 'Kohalikud tegijad. Ühised võimalused.\
         </div>
 
         <div>
-          <span className="eyebrow">{content?.footerClub ?? 'LEEK'}</span>
+          <span className="eyebrow">{content?.footerClub ?? 'Loode24'}</span>
           <a href="/klubist">{content?.footerAbout ?? 'Meie klubist'}</a>
           <a href="/liitu">{content?.footerJoin ?? 'Liitumisvõimalused'}</a>
         </div>
@@ -254,19 +225,19 @@ export function WorkspaceShell({
         <Brand href="/" />
 
         <div className="workspace-label">
-          {admin ? 'LEEKI HALDUS' : 'ETTEVÕTJA ISETEENINDUS'}
+          {admin ? 'Loode24 HALDUS' : 'ETTEVÕTJA ISETEENINDUS'}
         </div>
 
         <div className="company-switch">
           <Building2 size={19} />
 
           <div>
-            <strong>{admin ? 'LEEK' : companyName ?? 'Minu ettevõte'}</strong>
+            <strong>{admin ? 'Loode24' : companyName ?? 'Minu ettevõte'}</strong>
             <small>
               {admin
                 ? demo
                   ? 'Administraatori demovaade'
-                  : 'LEEKi haldur'
+                  : 'Loode24 haldur'
                 : demo ? 'Ettevõtte demovaade' : 'Ettevõtja iseteenindus'}
             </small>
           </div>
@@ -303,6 +274,7 @@ export function WorkspaceShell({
             <ArrowUpRight size={16} />
           </a>
 
+          {admin && !demo && <NotificationBell />}
           {actions}
 
           <span className="avatar">{admin ? 'L' : 'M'}</span>

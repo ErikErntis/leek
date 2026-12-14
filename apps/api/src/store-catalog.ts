@@ -42,7 +42,7 @@ async function readJson(url: URL, body?: string, headers: Record<string, string>
     method: body ? 'POST' : 'GET', agent: false, family: 4,
     signal: AbortSignal.timeout(timeout),
     lookup: (_hostname, _options, callback) => callback(null, address, 4),
-    headers: { accept: 'application/json', 'user-agent': 'LEEK product catalog', ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
+    headers: { accept: 'application/json', 'user-agent': 'Loode24 product catalog', ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
    }, response => {
     const status = response.statusCode ?? 500;
     if (status === 404 || status === 410) {

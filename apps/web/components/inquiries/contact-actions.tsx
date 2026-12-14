@@ -8,7 +8,7 @@ export function InquiryContactActions({ portalHref, emailHref, signedIn, portalL
 }) {
  return <div className="inquiry-contact-actions">
   <a className="button" data-activity="inquiry" href={portalHref}>
-   {signedIn ? portalLabel : 'Suhtle LEEKi portaalis'} <MessageCircle size={16} aria-hidden="true" />
+   {signedIn ? portalLabel : 'Suhtle Loode24 portaalis'} <MessageCircle size={16} aria-hidden="true" />
   </a>
   {!signedIn && <p className="muted inquiry-signin-note">Logi sisse või loo kliendikonto, et vestlust alustada.</p>}
   {emailHref && <a className="button secondary" data-activity="email" href={emailHref}>

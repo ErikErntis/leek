@@ -191,3 +191,12 @@ export * from './events';
 export * from './activity';
 
 export * from './reviews';
+
+export type PortalNotification = {
+ id: string;
+ title: string;
+ subject: string;
+ href: string;
+ createdAt: string;
+ read: boolean;
+};

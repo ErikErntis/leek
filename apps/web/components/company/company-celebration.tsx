@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
-import { ArrowRight, ArrowUpRight, Check, Flame, MoveUpRight, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, MoveUpRight, RotateCcw, Sparkles } from 'lucide-react';
 import type { PricingPlan } from '../../lib/pricing';
 import styles from './celebration.module.css';
 
@@ -22,7 +22,7 @@ function CelebrationMark() {
     </svg>
     <span className={`${styles.spark} ${styles.sparkOne}`} /><span className={`${styles.spark} ${styles.sparkTwo}`} /><span className={`${styles.spark} ${styles.sparkThree}`} />
     <span className={styles.dotOne} /><span className={styles.dotTwo} />
-    <div className={styles.seal}><Flame className={styles.flame} strokeWidth={1.25} /><span>LEEK</span><small>SIIT ALGAB KOOSTÖÖ</small></div>
+    <div className={styles.seal}><img className={styles.mark} src="/icon.png" width={64} height={64} alt="" /><span>Loode24</span><small>SIIT ALGAB KOOSTÖÖ</small></div>
     <span className={styles.check}><Check size={23} strokeWidth={2.5} /></span>
     <span className={styles.artCaption}>ÜKS TEGIJA. ROHKEM VÕIMALUSI.</span>
   </div>;
@@ -52,7 +52,7 @@ export function CompanyCelebration({
           <h1 id="celebration-title"><span>Hea töö.</span><span>Siit algab</span><span className={styles.green}>koostöö<span className={styles.period}>.</span></span></h1>
           <p className={styles.lead}>Suured asjad algavad kohalikest tegijatest.<br />Ja sina oled üks neist.</p>
           <p className={styles.support}>Ettevõtte tutvustus on koos. Järgmine peatükk? Uued tutvused, ühised ideed ja rohkem võimalusi siinsamas, Loode-Eestis.</p>
-          <div className={styles.actions}><a href="/portaal" className={styles.primary}>Ava ettevõtte portaal <ArrowRight size={18} aria-hidden="true" /></a><a href="/klubist" className={styles.secondary}>Tuttavaks LEEKiga <ArrowUpRight size={17} aria-hidden="true" /></a></div>
+          <div className={styles.actions}><a href="/portaal" className={styles.primary}>Ava ettevõtte portaal <ArrowRight size={18} aria-hidden="true" /></a><a href="/klubist" className={styles.secondary}>Tuttavaks Loode24-ga <ArrowUpRight size={17} aria-hidden="true" /></a></div>
           <button className={styles.replay} type="button" onClick={() => setCelebration(value => value + 1)}><RotateCcw size={13} aria-hidden="true" />Veel üks säde</button>
         </div>
         <CelebrationMark />
@@ -73,7 +73,7 @@ export function CompanyCelebration({
       {status === 'draft' &&
         ' on salvestatud mustandina. Ettevõtet pole veel kinnitamiseks esitatud.'}
       {status === 'pending' &&
-        ' on esitatud kinnitamiseks. LEEKi haldur vaatab ettevõtte andmed üle.'}
+        ' on esitatud kinnitamiseks. Loode24 haldur vaatab ettevõtte andmed üle.'}
       {status === 'published' &&
         ' on kinnitatud ja avalikus kataloogis nähtav.'}
       {status === 'rejected' &&
@@ -92,12 +92,12 @@ export function CompanyCelebration({
       <div className={styles.nextInner}>
         <div className={styles.nextHeading}><span className={styles.kicker}>EDASI SAAB AINULT HUVITAVAMAKS</span><h2 id="next-title">Mis saab pärast<br />ettevõtte esitamist?</h2><p>Hea koostöö algab usaldusest. Seepärast vaatame iga liituva ettevõtte andmed üle.</p>{selectedPlan && <div className={styles.plan}><Sparkles size={16} aria-hidden="true" /><span>Sinu valik: <strong>{selectedPlan.name}</strong></span></div>}</div>
         <ol className={styles.timeline}>
-          <li><span className={styles.number}>01</span><div><h3>Vaatame andmed üle.</h3><p>LEEKi haldur kontrollib ettevõtte andmeid ja tegutsemist Loode-Eestis.</p></div></li>
+          <li><span className={styles.number}>01</span><div><h3>Vaatame andmed üle.</h3><p>Loode24 haldur kontrollib ettevõtte andmeid ja tegutsemist Loode-Eestis.</p></div></li>
           <li><span className={styles.number}>02</span><div><h3>Saad ettevõtte kinnituse.</h3><p>Kui midagi vajab täpsustamist, võtame kontaktisikuga ühendust.</p></div></li>
           <li><span className={styles.number}>03</span><div><h3>Sinu ettevõte saab hoo sisse.</h3><p>Pärast kinnitamist saad jätkata valitud paketiga. Tasulise paketi eest tasumine toimub alles siis.</p></div></li>
         </ol>
       </div>
     </section>
-    <div className={styles.signature}><Flame size={17} aria-hidden="true" /><span>KOHALIKUD TEGIJAD. ÜHISED VÕIMALUSED.</span></div>
+    <div className={styles.signature}><img src="/icon.png" width={17} height={17} alt="" /><span>KOHALIKUD TEGIJAD. ÜHISED VÕIMALUSED.</span></div>
   </div>;
 }

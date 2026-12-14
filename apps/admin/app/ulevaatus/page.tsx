@@ -1,4 +1,4 @@
-import { reviewLabels, type ReviewItem } from '@leek/contracts';
+import { reviewHref, reviewLabels, type ReviewItem } from '@leek/contracts';
 import { WorkspaceShell } from '@leek/ui';
 import { redirect } from 'next/navigation';
 import { adminFetch } from '../../lib/data';
@@ -7,12 +7,7 @@ import './queue.css';
 
 export const metadata = { title: 'Ülevaatus' };
 const timestamp = new Intl.DateTimeFormat('et-EE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Tallinn' });
-const paths = { profile: '/profiilimuudatused', service: '/teenused', work: '/tookuulutused', event: '/uritused' };
 const pageSize = 40;
-
-function detailLink({ kind, id }: ReviewItem) {
- return kind === 'company' ? '/ettevotted/' + id : paths[kind] + '?id=' + id;
-}
 
 export default async function Review({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
  const query = await searchParams;
@@ -46,7 +41,7 @@ export default async function Review({ searchParams }: { searchParams: Promise<R
      <td><strong>{item.title || item.company}</strong>{item.title && item.title !== item.company && <small>{item.company}</small>}</td>
      <td><span className="badge">{reviewLabels[item.kind]}</span></td>
      <td><time dateTime={item.submitted}>{timestamp.format(new Date(item.submitted))}</time></td>
-     <td><a className="text-link" aria-label={`Vaata üle: ${item.title || item.company}`} href={detailLink(item)}>Vaata üle →</a></td>
+     <td><a className="text-link" aria-label={`Vaata üle: ${item.title || item.company}`} href={reviewHref(item)}>Vaata üle →</a></td>
     </tr>)}</tbody>
    </table></section> : <section className="panel empty-state"><h2>{items.length ? 'Seda liiki taotlusi pole ootel' : 'Kõik taotlused on üle vaadatud'}</h2>
     {items.length > 0 && <a className="text-link" href="/ulevaatus">Kõik taotlused →</a>}</section>}

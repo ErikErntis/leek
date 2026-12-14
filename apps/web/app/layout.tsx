@@ -11,13 +11,13 @@ import { siteUrl } from '../lib/data';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: 'LEEK — Koos kasvab Loode-Eesti', template: '%s | LEEK' },
-  description: 'Avasta Loode-Eesti ettevõtted, kohalikud teenused, pakkumised ja töökohad. LEEK ühendab piirkonna tegijad.',
+  title: { default: 'Loode24 — Koos kasvab Loode-Eesti', template: '%s | Loode24' },
+  description: 'Avasta Loode-Eesti ettevõtted, kohalikud teenused, pakkumised ja töökohad. Loode24 ühendab piirkonna tegijad.',
   robots: process.env.DEMO_MODE === 'true' ? { index: false, follow: false } : { index: true, follow: true },
   openGraph: {
     type: 'website',
     locale: 'et_EE',
-    siteName: 'LEEK',
+    siteName: 'Loode24',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
 };

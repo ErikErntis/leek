@@ -1,9 +1,9 @@
-# LEEK · arhitektuur
+# Loode24 · arhitektuur
 
 ## Rakendused
 - `web`: Next.js App Router, avalik serveris renderdatav portaal (3000).
 - `portal`: Next.js, ettevõtete iseteenindus (3001).
-- `admin`: Next.js, LEEKi haldus (3002).
+- `admin`: Next.js, Loode24 haldus (3002).
 - `api`: Hono + Node, ainus tootmise andmekiht (3003).
 
 Jagatud paketid: `contracts` (Zod DTOd, filtrid, avalik projektsioon), `db` (Drizzle/Postgres), `auth` (õiguste alus), `ui` (kujundus), `config` (TS).

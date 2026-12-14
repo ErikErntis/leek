@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
  const url = `/uritused/${event.id}`;
  return {
   title: content.title, description, alternates: { canonical: url },
-  openGraph: { title: content.title, description, url, type: 'website', locale: 'et_EE', siteName: 'LEEK', images: [content.photo || '/opengraph-image'] },
+  openGraph: { title: content.title, description, url, type: 'website', locale: 'et_EE', siteName: 'Loode24', images: [content.photo || '/opengraph-image'] },
  };
 }
 

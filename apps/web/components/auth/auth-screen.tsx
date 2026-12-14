@@ -13,9 +13,9 @@ export function AuthScreen({ mode, selectedPlan, nextPath }: { mode: AuthMode; s
   return (
     <div className={styles.page}>
       <div className={styles.main}>
-        <section className={styles.intro} aria-label="LEEKi iseteenindus">
+        <section className={styles.intro} aria-label="Loode24 iseteenindus">
           {inquiry ? <>
-            <span className={styles.eyebrow}>LEEKI PÄRINGUD</span>
+            <span className={styles.eyebrow}>Loode24 PÄRINGUD</span>
             <h2>Suhtle kohalike <span>ettevõtetega.</span></h2>
             <div className={styles.features}>
               <div><MessageCircle size={21} aria-hidden="true" /><span>Saada päringuid, loe vastuseid ja kinnita pakkumisi.</span></div>
@@ -38,7 +38,7 @@ export function AuthScreen({ mode, selectedPlan, nextPath }: { mode: AuthMode; s
         </section>
 
         <section className={styles.formPanel} aria-labelledby="auth-title">
-          <span className={styles.formEyebrow}>LEEKI ISETEENINDUS</span>
+          <span className={styles.formEyebrow}>Loode24 ISETEENINDUS</span>
           <h1 id="auth-title">{inquiry ? (register ? 'Loo kliendikonto' : 'Logi sisse') : (register ? 'Tere tulemast meie sekka.' : 'Hea sind jälle näha.')}</h1>
           <p className={styles.formIntro}>
             {inquiry

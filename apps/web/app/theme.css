@@ -1,4 +1,4 @@
-/* Public LEEK theme: petrol + warm yellow. */
+/* Public Loode24 theme: petrol + warm yellow. */
 :root{--bg:#faf9f5;--paper:#fff;--ink:#073b4c;--muted:#52717b;--line:#d9e3e3;--petrol:#005b63;--accent:#fff064;--accent-hover:#ebd94b;--orange:var(--accent);--orange-dark:var(--accent-hover);--green:var(--petrol);--soft:#eaf3f2}
 .public-site {
  min-height: 100svh;
@@ -9,7 +9,7 @@
 }
 .button{color:var(--ink)}
 .public-site :where(.button:not(.secondary)){color:var(--on-accent)}
-.brand svg{color:var(--ink);fill:var(--ink);stroke:var(--ink)}
+
 .eyebrow,.desktop-nav a:hover,.text-link:hover,.category-strip a:hover,.location svg,.search-field>svg,.results-heading a,.breadcrumb a:hover{color:var(--petrol)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline-color:var(--petrol)}
 .hero-copy>p{color:var(--muted)}

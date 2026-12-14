@@ -67,7 +67,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
    <p>{new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn' }).format(new Date(item.createdAt))}</p>
    <form action={closeHelp}>
     <input type="hidden" name="id" value={item.id} />
-    <a className="button" href={`mailto:${item.email}?subject=${encodeURIComponent('LEEKi e-poe liidestusabi')}`}>Vasta e-postiga</a>{' '}
+    <a className="button" href={`mailto:${item.email}?subject=${encodeURIComponent('Loode24 e-poe liidestusabi')}`}>Vasta e-postiga</a>{' '}
     <button className="button secondary">Märgi lahendatuks</button>
    </form>
   </section>)}

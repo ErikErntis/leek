@@ -13,3 +13,9 @@ export type ReviewItem = {
  title: string;
  submitted: string;
 };
+
+const paths = { profile: '/profiilimuudatused', service: '/teenused', work: '/tookuulutused', event: '/uritused' };
+export function reviewHref({ kind, id }: Pick<ReviewItem, 'kind' | 'id'>) {
+ return kind === 'company' ? '/ettevotted/' + id : paths[kind] + '?id=' + id;
+}
+

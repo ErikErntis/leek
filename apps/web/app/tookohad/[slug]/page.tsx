@@ -21,7 +21,7 @@ export default async function JobDetail({ params }: Props) {
  const company = data.companies.find(c => c.id === job.companyId); if (!company) notFound();
  const c = jobDetails(job), name = companyDisplayName(company);
  let href: string | undefined, action = 'Kandideeri e-postiga', hint = 'Avaneb sinu e-posti rakendus.';
- if (job.details && c.contactMethod === 'portal') { href = startInquiryHref('work', job.id); action = 'Kandideeri LEEKis'; hint = 'Sisselogimisel saad saata tööandjale sõnumi ja jätkata vestlust portaalis.'; }
+ if (job.details && c.contactMethod === 'portal') { href = startInquiryHref('work', job.id); action = 'Kandideeri Loode24-s'; hint = 'Sisselogimisel saad saata tööandjale sõnumi ja jätkata vestlust portaalis.'; }
  else if (job.details && c.contactMethod === 'url') {
   try { const url = new URL(c.contactUrl); if (url.protocol === 'https:' && !url.username && !url.password) href = url.href; } catch { /* Invalid links are not actionable. */ }
   action = 'Kandideeri tööandja lehel'; hint = 'Avaneb tööandja kandideerimisleht.';

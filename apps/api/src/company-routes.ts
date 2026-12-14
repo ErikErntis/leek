@@ -44,6 +44,18 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     if (!await service!.isAdmin(c.get('userId'))) return c.json({ error: 'Sul puudub administraatori ligipääs.' }, 403);
     await next();
   });
+  for (const audience of ['my', 'admin'] as const) {
+    const path = `/v1/${audience}/notifications`;
+    routes.get(path, async c => c.json(await service!.notifications(c.get('userId'), audience === 'admin')));
+    routes.post(path, async c => {
+      const body = await c.req.json().catch(() => null);
+      if (!Array.isArray(body?.ids) || !body.ids.length || body.ids.length > 100 ||
+          !body.ids.every((id: unknown) => typeof id === 'string' && id.length <= 120)) {
+        return c.json({ error: 'Kontrolli teavituste loendit.' }, 400);
+      }
+      return c.json(await service!.notifications(c.get('userId'), audience === 'admin', body.ids));
+    });
+  }
   const validId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   routes.get('/v1/my/inquiries', async c => {
     if (!inbox) return c.json({ error: 'Päringud pole seadistatud.' }, 503);

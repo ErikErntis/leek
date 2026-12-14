@@ -1,4 +1,4 @@
-# LEEK — Loode-Eesti ettevõtlusklubi
+# Loode24 — Loode-Eesti ettevõtlusklubi
 
 Esimene töötav arendusversioon. pnpm + Turborepo, 3 Next.js rakendust ja Hono API. Railway jaoks ette valmistatud; mitte juurutatud.
 

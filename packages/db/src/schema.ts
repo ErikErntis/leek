@@ -216,3 +216,19 @@ export const listingActivity = pgTable('listing_activity', {
  action: text().$type<import('@leek/contracts').ActivityAction>().notNull(),
  total: integer().notNull().default(1),
 }, table => [primaryKey({ columns: [table.companyId, table.day, table.kind, table.listingId, table.action] })]);
+
+export const companyNotifications = pgTable('company_notifications', {
+ id: uuid().primaryKey().defaultRandom(),
+ companyId: uuid('company_id').notNull().references(() => companies.id, { onDelete: 'cascade' }),
+ kind: text().notNull(),
+ subject: text().notNull(),
+ sourceEvent: text('source_event').unique(),
+ inquiryId: uuid('inquiry_id').references(() => inquiries.id, { onDelete: 'cascade' }),
+ createdAt: created(),
+}, table => [index('company_notifications_feed').on(table.companyId, table.createdAt.desc())]);
+
+export const notificationReads = pgTable('notification_reads', {
+ userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+ notificationId: text('notification_id').notNull(),
+ readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [primaryKey({ columns: [table.userId, table.notificationId] })]);

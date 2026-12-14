@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { and, eq, desc, inArray, lte } from 'drizzle-orm';
+import { and, sql, eq, desc, inArray, lte } from 'drizzle-orm';
 import { companies, memberships, billingCheckouts, type createDatabase } from '@leek/db';
 import type { Plan } from '@leek/contracts';
 import { CompanyError } from './company-service';
@@ -142,13 +142,34 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
         }
         const [record] = await tx.insert(billingCheckouts).values({ companyId: id, plan: plan.id, amount: plan.amount }).returning();
         const portal = new URL(process.env.BETTER_AUTH_URL!).origin;
-        const body = new URLSearchParams({ mode: 'payment', 'payment_method_types[0]': 'card', client_reference_id: record!.id, 'metadata[companyId]': id, 'metadata[plan]': plan.id, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(plan.amount), 'line_items[0][price_data][product_data][name]': `LEEK ${plan.name} – 1 aasta`, 'line_items[0][quantity]': '1', success_url: `${portal}/portaal/pakett?company=${id}&payment=success`, cancel_url: `${portal}/portaal/pakett?company=${id}&payment=cancelled` });
+        const body = new URLSearchParams({ mode: 'payment', 'payment_method_types[0]': 'card', client_reference_id: record!.id, 'payment_intent_data[metadata][leekCheckoutId]': record!.id, 'metadata[companyId]': id, 'metadata[plan]': plan.id, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(plan.amount), 'line_items[0][price_data][product_data][name]': `Loode24 ${plan.name} – 1 aasta`, 'line_items[0][quantity]': '1', success_url: `${portal}/portaal/pakett?company=${id}&payment=success`, cancel_url: `${portal}/portaal/pakett?company=${id}&payment=cancelled` });
         const session = await stripe('checkout/sessions', body, record!.id);
         await tx.update(billingCheckouts).set({ stripeSessionId: session.id }).where(eq(billingCheckouts.id, record!.id));
         return { url: session.url };
       });
     },
-    async webhook(event: { type: string; data: { object: { id: string; payment_status?: string; amount_total?: number; currency?: string; client_reference_id?: string } } }) {
+    async webhook(event: { id?: string; type: string; data: { object: PaidSession & { metadata?: { leekCheckoutId?: string } } } }) {
+      if (event.type === 'payment_intent.payment_failed') {
+        const id = event.data.object.metadata?.leekCheckoutId;
+        if (!id || !event.id || !/^[a-f0-9-]{36}$/i.test(id)) return;
+        // A card can be retried in the same Checkout session. Keep that session open.
+        await db.execute(sql`
+          INSERT INTO company_notifications(company_id, kind, subject, source_event)
+          SELECT company_id, 'payment.failed', CASE plan WHEN 'employer' THEN 'Eestvedaja' ELSE 'Edendaja' END, ${event.id}
+          FROM billing_checkouts WHERE id = ${id} AND status = 'pending'
+          ON CONFLICT (source_event) DO NOTHING
+        `);
+        return;
+      }
+      if (event.type === 'checkout.session.async_payment_failed') {
+        const session = event.data.object;
+        const [record] = await db.select().from(billingCheckouts).where(eq(billingCheckouts.stripeSessionId, session.id));
+        if (!record) throw new Error('Unknown checkout; retry after transaction commits');
+        if (record.id !== session.client_reference_id) throw new Error('Checkout details mismatch');
+        await db.update(billingCheckouts).set({ status: 'failed' })
+          .where(and(eq(billingCheckouts.id, record.id), eq(billingCheckouts.status, 'pending')));
+        return;
+      }
       if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) return;
       const session = event.data.object;
       if (session.payment_status !== 'paid') return;

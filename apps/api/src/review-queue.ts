@@ -12,7 +12,7 @@ export function reviewQueue(db: ReturnType<typeof createDatabase>['db']) {
  const company = sql<string>`coalesce(nullif(${companies.brandName}, ''), ${companies.name})`.as('company');
  const kind = (value: ReviewKind) => sql<ReviewKind>`${value}::text`.as('kind');
  const applications = db.select({
-  id: companies.id, kind: kind('company'), company, title: companies.name, submitted: companies.createdAt,
+  id: companies.id, kind: kind('company'), company, title: companies.name, submitted: sql<Date>`case when ${companies.profileVersion} > 0 then ${companies.updatedAt} else ${companies.createdAt} end`.mapWith(companies.createdAt).as('created_at'),
  }).from(companies).where(eq(companies.status, 'pending'));
  const revisions = db.select({
   id: profiles.id, kind: kind('profile'), company, title: companies.name, submitted: profiles.createdAt,

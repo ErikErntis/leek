@@ -6,7 +6,7 @@ import styles from './pricing.module.css';
 
 export const metadata: Metadata = {
   title: 'Paketid ja liitumine',
-  description: 'Leia oma Loode-Eestis tegutsevale ettevõttele sobiv LEEKi pakett. Konto loomine on kõigile tasuta.',
+  description: 'Leia oma Loode-Eestis tegutsevale ettevõttele sobiv Loode24 pakett. Konto loomine on kõigile tasuta.',
   alternates: { canonical: '/liitu' },
 };
 
@@ -77,7 +77,7 @@ export default function JoinPage() {
         <div className={styles.comparisonHeading}><h2 id="comparison-title">Võrdle võimalusi</h2><p>Üks konto. Sinu ettevõttele sobiv pakett.</p></div>
         <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="Pakettide võrdlus; väiksel ekraanil horisontaalselt keritav">
           <table className={styles.table}>
-            <caption className={styles.srOnly}>LEEKi ettevõttepakettide hinnad ja võimalused</caption>
+            <caption className={styles.srOnly}>Loode24 ettevõttepakettide hinnad ja võimalused</caption>
             <thead><tr><th scope="col">Võimalus</th>{pricingPlans.map(plan => <th scope="col" key={plan.id}>{plan.name}<small>{formatAnnualPrice(plan.annualPrice)} / aastas</small></th>)}</tr></thead>
             <tbody>
               <tr><th scope="row">Ettevõtte registreerimine ja profiil</th>{pricingPlans.map(plan => <td key={plan.id}><Availability included /></td>)}</tr>

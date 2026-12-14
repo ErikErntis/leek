@@ -5,7 +5,7 @@ import './portal.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
-  title: { default: 'Ettevõtte portaal | LEEK', template: '%s | LEEKi portaal' },
+  title: { default: 'Ettevõtte portaal | Loode24', template: '%s | Loode24 portaal' },
   robots: { index: false, follow: false },
 };
 export default async function PortalLayout({ children }: { children: ReactNode }) {
