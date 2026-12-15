@@ -6,7 +6,7 @@ import { RegionNotice } from '../region-notice';
 import { formatAnnualPrice, type PricingPlan } from '../../lib/pricing';
 import styles from './auth.module.css';
 
-export function AuthScreen({ mode, selectedPlan, nextPath }: { mode: AuthMode; selectedPlan?: PricingPlan; nextPath?: string }) {
+export function AuthScreen({ mode, selectedPlan, nextPath, resetHref }: { mode: AuthMode; selectedPlan?: PricingPlan; nextPath?: string; resetHref?: string }) {
   const register = mode === 'register';
   const inquiry = Boolean(inquiryAuthDestination(nextPath));
 
@@ -57,7 +57,7 @@ export function AuthScreen({ mode, selectedPlan, nextPath }: { mode: AuthMode; s
             </aside>
           )}
           {register && !inquiry && <RegionNotice compact />}
-          <AuthForm key={`${mode}:${selectedPlan?.id ?? 'none'}`} mode={mode} selectedPlanId={selectedPlan?.id} nextPath={nextPath} />
+          <AuthForm key={`${mode}:${selectedPlan?.id ?? 'none'}`} mode={mode} selectedPlanId={selectedPlan?.id} nextPath={nextPath} resetHref={resetHref} />
         </section>
       </div>
 

@@ -1,18 +1,25 @@
-import { authApiURL } from '../../../../lib/auth-api';
+import { authApiURL, passwordResetMode } from '../../../../lib/auth-api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-const routes: Record<string, string> = { 'sign-up/email': 'POST', 'sign-in/email': 'POST', 'sign-out': 'POST', 'get-session': 'GET' };
+const routes: Record<string, string> = { 'sign-up/email': 'POST', 'sign-in/email': 'POST', 'sign-out': 'POST', 'get-session': 'GET', 'request-password-reset': 'POST', 'reset-password': 'POST' };
 const unavailable = () => Response.json({ error: { code: 'AUTH_UNAVAILABLE' } }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
 
 async function handler(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const path = (await context.params).path.join('/');
   if (!routes[path]) return new Response(null, { status: 404 });
+  if ((path === 'request-password-reset' || path === 'reset-password') && !passwordResetMode()) {
+    return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (routes[path] !== request.method) return new Response(null, { status: 405, headers: { Allow: routes[path]! } });
   const headers = new Headers();
   for (const name of ['cookie', 'user-agent', 'origin']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  if (path === 'request-password-reset' && passwordResetMode() === 'test') {
+    const key = request.headers.get('x-leek-reset-test-key');
+    if (key) headers.set('x-leek-reset-test-key', key);
   }
   let body: string | undefined;
   if (request.method === 'POST') {

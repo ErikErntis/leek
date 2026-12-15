@@ -15,6 +15,7 @@ import { demoData } from '@leek/contracts/demo';
 import type { PublicData } from '@leek/contracts';
 import { createApp, type Repository } from './app';
 import { createAuth } from '@leek/auth/server';
+import { createBrevoPasswordResetSender } from './brevo-password-reset';
 import { createCompanyService } from './company-service';
 const demo = process.env.DEMO_MODE === 'true';
 if (!demo && !process.env.DATABASE_URL) throw new Error('Set DATABASE_URL or explicitly enable DEMO_MODE=true');
@@ -22,7 +23,15 @@ const database = !demo && process.env.DATABASE_URL ? createDatabase(process.env.
 const secret = process.env.BETTER_AUTH_SECRET;
 const publicURL = process.env.BETTER_AUTH_URL;
 if (!demo && (!secret || !publicURL)) throw new Error('BETTER_AUTH_SECRET and BETTER_AUTH_URL are required outside demo mode');
-const auth = database && secret && publicURL ? createAuth(database.db, { secret, publicURL, adminURL: process.env.ADMIN_URL }) : undefined;
+const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+const resetTestUserId = process.env.PASSWORD_RESET_TEST_USER_ID;
+const resetTestKey = process.env.PASSWORD_RESET_TEST_KEY;
+if (!brevoApiKey && Boolean(resetTestUserId) !== Boolean(resetTestKey)) throw new Error('Configure both password reset test settings or leave both empty');
+const auth = database && secret && publicURL ? createAuth(database.db, {
+ secret, publicURL, adminURL: process.env.ADMIN_URL,
+ sendPasswordResetEmail: brevoApiKey ? createBrevoPasswordResetSender(brevoApiKey) : undefined,
+ passwordResetTest: resetTestUserId && resetTestKey ? { userId: resetTestUserId, key: resetTestKey } : undefined,
+}) : undefined;
 const repository: Repository = {
  check:async()=>{if(database)await database.db.execute('select 1');},
  readPublic:async()=>{

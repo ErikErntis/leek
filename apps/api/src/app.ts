@@ -26,8 +26,9 @@ export function createApp(repository: Repository, origins: string[] = [], auth?:
  app.use('/api/auth/*', bodyLimit({ maxSize: 16384, onError: c => c.json({ error: 'Liiga suur päring' }, 413) }));
  // Auth is consumed through the web's same-origin proxy. Do not enable CORS on it.
  app.on(['GET','POST'], '/api/auth/*', async c => {
-  const routes: Record<string,string> = { '/api/auth/sign-up/email': 'POST', '/api/auth/sign-in/email': 'POST', '/api/auth/sign-out': 'POST', '/api/auth/get-session': 'GET' };
-  if (routes[new URL(c.req.url).pathname] !== c.req.method) return c.json({ error: 'Ressurssi ei leitud' }, 404);
+  const routes: Record<string,string> = { '/api/auth/sign-up/email': 'POST', '/api/auth/sign-in/email': 'POST', '/api/auth/sign-out': 'POST', '/api/auth/get-session': 'GET', '/api/auth/request-password-reset': 'POST', '/api/auth/reset-password': 'POST' };
+  const path = new URL(c.req.url).pathname;
+  if (routes[path] !== c.req.method) return c.json({ error: 'Ressurssi ei leitud' }, 404);
   if (!auth) return c.json({ error: 'Autentimine pole seadistatud' }, 503);
   const headers = new Headers(c.req.raw.headers);
   // Conservative shared bucket until an edge-verified client IP is wired.

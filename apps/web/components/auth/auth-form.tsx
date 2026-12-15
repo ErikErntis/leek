@@ -59,7 +59,7 @@ function PasswordField({ id, name, title, value, error, hint, autoComplete, onCh
   );
 }
 
-export function AuthForm({ mode, selectedPlanId, nextPath }: { mode: AuthMode; selectedPlanId?: Plan; nextPath?: string }) {
+export function AuthForm({ mode, selectedPlanId, nextPath, resetHref }: { mode: AuthMode; selectedPlanId?: Plan; nextPath?: string; resetHref?: string }) {
   const register = mode === 'register';
   const otherRoute = register ? '/logi-sisse' : '/registreeru';
   const switchQuery = new URLSearchParams();
@@ -211,6 +211,7 @@ export function AuthForm({ mode, selectedPlanId, nextPath }: { mode: AuthMode; s
         onChange={value => update('passwordConfirm', value)}
         onBlur={() => blur('passwordConfirm')}
       />}
+      {!register && resetHref && <a className={styles.recoveryLink} href={resetHref}>Unustasid parooli?</a>}
       <button className={styles.submit} type="submit" disabled={!ready || status === 'submitting'}>
         {status === 'submitting' ? 'Palun oota…' : register ? 'Loo konto' : 'Logi sisse'} <ArrowRight size={18} aria-hidden="true" />
       </button>

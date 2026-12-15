@@ -7,7 +7,8 @@
     "SITE_URL",
     "PORTAL_URL",
     "ADMIN_URL",
-    "ALLOWED_ORIGINS"
+    "ALLOWED_ORIGINS",
+    "PASSWORD_RESET_TEST_ENABLED"
   ],
   "tasks": {
     "build": {
@@ -28,7 +29,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["PASSWORD_RESET_TEST_USER_ID", "PASSWORD_RESET_TEST_KEY"]
     },
     "test": {
       "dependsOn": [

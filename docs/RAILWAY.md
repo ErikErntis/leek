@@ -34,3 +34,20 @@ pnpm --filter @leek/db migrate
 Määratud peab olema `DATABASE_URL`. Ära pane migratsiooni kõigi nelja teenuse käivituskäsu sisse. Healthcheck `/health`: API kontrollib DB ühendust; Next teenused kontrollivad protsessi vastamist. Next teenuste healthcheck ei taga API kättesaadavust.
 
 Pärast autentimise lisamist: tegelik sessioonide kontroll, usaldatud originid ja küpsiste domeenid, parooli taastamine ning päris rollikontrollid tuleb enne kliendiandmete kasutamist läbi testida.
+
+### Parooli taastamine Brevo kaudu
+
+1. Autendi Brevos saatjadomeen `loode24.ee` ja seadista saatja `no-reply@loode24.ee`. Lisa Brevo kuvatud DNS-kirjed Cloudflare’i.
+2. Määra API teenuses `BREVO_API_KEY` ja kontrolli, et `BETTER_AUTH_URL=https://loode24.ee`.
+3. Määra veebiteenuses `PASSWORD_RESET_EMAIL_ENABLED=true` ja kontrolli, et `SITE_URL=https://loode24.ee`.
+4. Pärast mõlema teenuse avaldamist ava **Unustasid parooli?** ja testi taastamist eraldi kontoga.
+
+Taastamislink aegub 15 minuti pärast ning seda saab kasutada ühe korra. Paroolivahetus lõpetab konto aktiivsed sessioonid. Veebitesti režiimi asemel kasutatakse e-posti, kui vastava teenuse e-posti seadistus on sisse lülitatud.
+
+### Parooli taastamise ajutine veebitest
+
+1. Registreeri eraldi tavakasutaja testkonto. Leia andmebaasist vastav `users.id`.
+2. Määra API teenuses `PASSWORD_RESET_TEST_USER_ID` ja `PASSWORD_RESET_TEST_KEY`. Genereeri eraldi juhuslik võti käsuga `openssl rand -hex 32`.
+3. Määra web-teenuses `PASSWORD_RESET_TEST_ENABLED=true`. Pärast teenuste taaskäivitust ava sisselogimislehel **Unustasid parooli?**, sisesta testkonto e-post ja testvõti ning määra uus parool.
+
+Taastamisluba kehtib 15 minutit ja on ühekordne. Parooli muutmine lõpetab konto aktiivsed sessioonid. Testi lõpetamiseks eemalda API-st mõlemad testimuutujad ja eemalda web-teenusest `PASSWORD_RESET_TEST_ENABLED`.

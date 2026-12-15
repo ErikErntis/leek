@@ -33,6 +33,8 @@
 .previewNote strong { font-weight: 550; }
 .previewDot { width: 5px; height: 5px; border-radius: 50%; background: #bb9b5e; margin-top: 5px; flex-shrink: 0; }
 .form { display: grid; gap: 18px; }
+.recoveryMain { width: min(460px, calc(100% - 40px)); margin: 0 auto; padding: 52px 0; }
+.recoveryLink { justify-self: end; color: var(--green, #005b63); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .field { min-width: 0; }
 .field > label { display: block; font-size: 12px; font-weight: 550; margin-bottom: 8px; color: #314548; }
 .input, .passwordInput {
