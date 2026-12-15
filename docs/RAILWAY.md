@@ -51,3 +51,11 @@ Taastamislink aegub 15 minuti pärast ning seda saab kasutada ühe korra. Parool
 3. Määra web-teenuses `PASSWORD_RESET_TEST_ENABLED=true`. Pärast teenuste taaskäivitust ava sisselogimislehel **Unustasid parooli?**, sisesta testkonto e-post ja testvõti ning määra uus parool.
 
 Taastamisluba kehtib 15 minutit ja on ühekordne. Parooli muutmine lõpetab konto aktiivsed sessioonid. Testi lõpetamiseks eemalda API-st mõlemad testimuutujad ja eemalda web-teenusest `PASSWORD_RESET_TEST_ENABLED`.
+
+### Päringute, kandideerimiste ja vastuste e-kirjad
+
+Rakenda migratsioon `0012_inquiry_email_queue` koos tavapärase andmebaasimigratsiooniga. See lisab järjekorda pärast migratsiooni saabunud uued portaalipäringud, portaalis kandideerimised ning ettevõtte vastused. Vanad vestlused e-kirju ei käivita.
+
+Saatmiseks kasutab API olemasolevaid `BREVO_API_KEY` ja `BETTER_AUTH_URL` väärtusi. Aadress `no-reply@loode24.ee` peab olema Brevos seadistatud. Järjekorda kontrollitakse iga 15 sekundi järel. Ajutisi saatmistõrkeid proovitakse uuesti ning püsiv tõrge jääb järjekorda olekuga `failed`.
+
+Ettevõtte mitu lähestikku saadetud vastust annavad saajale ühe kirja viie minuti jooksul. Kirja link nõuab sisselogimist.

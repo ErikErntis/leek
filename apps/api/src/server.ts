@@ -16,6 +16,8 @@ import type { PublicData } from '@leek/contracts';
 import { createApp, type Repository } from './app';
 import { createAuth } from '@leek/auth/server';
 import { createBrevoPasswordResetSender } from './brevo-password-reset';
+import { sendBrevoEmail } from './brevo-email';
+import { createInquiryEmailWorker } from './inquiry-emails';
 import { createCompanyService } from './company-service';
 const demo = process.env.DEMO_MODE === 'true';
 if (!demo && !process.env.DATABASE_URL) throw new Error('Set DATABASE_URL or explicitly enable DEMO_MODE=true');
@@ -24,6 +26,9 @@ const secret = process.env.BETTER_AUTH_SECRET;
 const publicURL = process.env.BETTER_AUTH_URL;
 if (!demo && (!secret || !publicURL)) throw new Error('BETTER_AUTH_SECRET and BETTER_AUTH_URL are required outside demo mode');
 const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+const inquiryEmailWorker = database && brevoApiKey && publicURL
+ ? createInquiryEmailWorker(database.db, publicURL, mail => sendBrevoEmail(brevoApiKey, mail))
+ : undefined;
 const resetTestUserId = process.env.PASSWORD_RESET_TEST_USER_ID;
 const resetTestKey = process.env.PASSWORD_RESET_TEST_KEY;
 if (!brevoApiKey && Boolean(resetTestUserId) !== Boolean(resetTestKey)) throw new Error('Configure both password reset test settings or leave both empty');
@@ -60,5 +65,24 @@ const syncTimer = products ? setInterval(async () => {
 }, 30_000) : undefined;
 syncTimer?.unref();
 let closing=false;
-async function shutdown(){if(closing)return;closing=true;clearInterval(syncTimer);server.close();await database?.close();process.exit(0);}
+let inquiryEmailRun: Promise<void> | undefined;
+function sendInquiryEmails() {
+ if (closing || inquiryEmailRun || !inquiryEmailWorker) return;
+ inquiryEmailRun = inquiryEmailWorker.run()
+  .catch(error => logError('Inquiry email queue failed', error))
+  .finally(() => { inquiryEmailRun = undefined; });
+}
+const inquiryEmailTimer = inquiryEmailWorker ? setInterval(sendInquiryEmails, 15_000) : undefined;
+inquiryEmailTimer?.unref();
+
+async function shutdown(){
+ if(closing)return;
+ closing=true;
+ clearInterval(syncTimer);
+ clearInterval(inquiryEmailTimer);
+ server.close();
+ await inquiryEmailRun;
+ await database?.close();
+ process.exit(0);
+}
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);

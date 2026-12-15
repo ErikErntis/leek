@@ -85,6 +85,13 @@
       "when": 1797206400000,
       "tag": "0011_loode24_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797292800000,
+      "tag": "0012_inquiry_email_queue",
+      "breakpoints": true
     }
   ]
 }

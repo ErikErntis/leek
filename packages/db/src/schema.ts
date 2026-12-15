@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { ProductContent, PublicProfileInput, ServiceContent, ShopPlatform, SyncedProduct } from '@leek/contracts';
 import type { InquiryKind, InquirySide, InquirySnapshot, InquiryStatus } from '@leek/contracts';
-import { pgTable, uuid, text, timestamp, boolean, uniqueIndex, index, primaryKey, pgEnum, date, integer, bigint, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, boolean, uniqueIndex, index, primaryKey, pgEnum, date, integer, bigint, jsonb, check, unique } from 'drizzle-orm/pg-core';
 export const publicationStatus = pgEnum('publication_status', ['draft','pending','published','rejected']);
 export const contentStatus = pgEnum('content_status', ['draft','pending','published','closed']);
 export const plan = pgEnum('plan', ['free','visibility','employer']);
@@ -167,6 +167,21 @@ export const inquiryMessages = pgTable('inquiry_messages', {
  body: text().notNull(),
  createdAt: created(),
 }, table => [index('inquiry_messages_thread_idx').on(table.inquiryId, table.createdAt, table.id)]);
+
+export const inquiryEmailQueue = pgTable('inquiry_email_queue', {
+ id: uuid().primaryKey().defaultRandom(),
+ messageId: uuid('message_id').notNull().references(() => inquiryMessages.id, { onDelete: 'cascade' }),
+ recipientId: uuid('recipient_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+ state: text().$type<'pending' | 'sent' | 'failed'>().notNull().default('pending'),
+ attempts: integer().notNull().default(0),
+ availableAt: timestamp('available_at', { withTimezone: true }).notNull().defaultNow(),
+ firstAttemptAt: timestamp('first_attempt_at', { withTimezone: true }),
+ createdAt: created(),
+}, table => [
+ check('inquiry_email_queue_state_check', sql`${table.state} in ('pending', 'sent', 'failed')`),
+ unique('inquiry_email_queue_message_recipient').on(table.messageId, table.recipientId),
+ index('inquiry_email_queue_pending_idx').on(table.availableAt, table.id).where(sql`${table.state} = 'pending'`),
+]);
 
 export const inquiryOffers = pgTable('inquiry_offers', {
  id: uuid().primaryKey(),
