@@ -49,6 +49,8 @@ export function PasswordResetForm({ loginHref, mode }: { loginHref: string; mode
         : { email: String(data.get('email') ?? '').trim().toLowerCase() };
       const response = await fetch(`/api/auth/${token ? 'reset-password' : 'request-password-reset'}`, {
         method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+        // The page's no-referrer policy would make the browser send Origin: null on this POST.
+        referrerPolicy: 'same-origin',
       });
       if (response.status === 429) {
         setError('Liiga palju katseid. Oota veidi ja proovi uuesti.');
