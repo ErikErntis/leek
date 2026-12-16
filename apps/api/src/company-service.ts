@@ -1,7 +1,7 @@
 import { notifications } from './notifications';
 import { reviewQueue } from './review-queue';
-import { and, eq, gte, desc, count, sql } from 'drizzle-orm';
-import { companies, companyContacts, memberships, users, type createDatabase } from '@leek/db';
+import { and, eq, gte, desc, count, sql, inArray, isNotNull, or } from 'drizzle-orm';
+import { billingCheckouts, companies, companyContacts, memberships, users, type createDatabase } from '@leek/db';
 import { privateCompanySchema, type CompanySubmission } from '@leek/contracts';
 
 type Database = ReturnType<typeof createDatabase>['db'];
@@ -70,6 +70,27 @@ export function createCompanyService(db: Database) {
       const rows = await db.select({ id: companies.id, slug: companies.slug, name: companies.name, category: companies.category, municipality: companies.municipality, status: companies.status, requestedPlan: companies.requestedPlan, createdAt: companies.createdAt }).from(companies)
         .where(status === 'all' ? undefined : eq(companies.status, status)).orderBy(desc(companies.createdAt), desc(companies.id)).limit(41).offset(offset);
       return { items: rows.slice(0, 40).map(row => ({ ...row, createdAt: row.createdAt.toISOString() })), hasMore: rows.length > 40 };
+    },
+    async remove(id: string, registrationCode: string) {
+      return db.transaction(async tx => {
+        // Checkout and payment reconciliation use the same company lock.
+        const [company] = await tx.select({
+          registrationCode: companies.registrationCode, paidUntil: companies.paidUntil,
+        }).from(companies).where(eq(companies.id, id)).for('update');
+        if (!company) return { ok: true };
+        if (company.registrationCode !== registrationCode) throw new CompanyError(400, 'Registrikood ei klapi.');
+
+        const [payment] = await tx.select({ id: billingCheckouts.id }).from(billingCheckouts).where(and(
+          eq(billingCheckouts.companyId, id),
+          or(inArray(billingCheckouts.status, ['pending', 'paid']), isNotNull(billingCheckouts.paidAt)),
+        )).limit(1);
+        if (payment || company.paidUntil) {
+          throw new CompanyError(409, 'Ettevõttel on pooleliolev makse või tasulise paketi ajalugu. Kustutamine katkestati.');
+        }
+
+        await tx.delete(companies).where(eq(companies.id, id));
+        return { ok: true };
+      });
     },
     async review(adminId: string, id: string, decision: 'approve' | 'reject', note: string) {
       const [updated] = await db.update(companies).set({ profileVersion: sql`${companies.profileVersion} + 1`, status: decision === 'approve' ? 'published' : 'rejected', reviewNote: note, reviewedBy: adminId, reviewedAt: new Date(), updatedAt: new Date() })

@@ -72,6 +72,34 @@ test('company submission and admin review enforce ownership, privacy, status, qu
     for(let n=0;n<3;n++)assert.equal((await request('/v1/my/companies',{...input,registrationCode:`2234567${n}`},owner)).status,201);
     assert.equal((await request('/v1/my/companies',{...input,registrationCode:'32345678'},owner)).status,429);
     assert.equal((await client.query('SELECT * FROM companies')).rows.length,5);
+    const deletion = `/v1/admin/companies/${id}/delete`;
+    const companyCode = { registrationCode: input.registrationCode };
+    const adminOrigin = 'https://admin.leek.test';
+    assert.equal((await request(deletion, companyCode)).status, 401);
+    assert.equal((await request(deletion, companyCode, owner, adminOrigin)).status, 403);
+    assert.equal((await request(deletion, companyCode, admin, 'https://evil.test')).status, 403);
+    assert.equal((await request(deletion, { registrationCode: '00000000' }, admin, adminOrigin)).status, 400);
+
+    const [checkout] = await db.insert(schema.billingCheckouts).values({
+      companyId: id, plan: 'employer', amount: 15000, status: 'pending',
+    }).returning({ id: schema.billingCheckouts.id });
+    assert.equal((await request(deletion, companyCode, admin, adminOrigin)).status, 409);
+    await client.query("UPDATE billing_checkouts SET status='paid', paid_at=now() WHERE id=$1", [checkout!.id]);
+    assert.equal((await request(deletion, companyCode, admin, adminOrigin)).status, 409);
+    assert.equal((await client.query('SELECT id FROM billing_checkouts WHERE id=$1', [checkout!.id])).rows.length, 1);
+    await client.query('DELETE FROM billing_checkouts WHERE id=$1', [checkout!.id]);
+
+    const removed = await Promise.all([
+      request(deletion, companyCode, admin, adminOrigin),
+      request(deletion, companyCode, admin, adminOrigin),
+    ]);
+    assert.deepEqual(removed.map(response => response.status), [200, 200]);
+    assert.equal((await request(`/v1/admin/companies/${id}`, undefined, admin)).status, 404);
+    assert.equal((await request(`/v1/my/companies/${id}`, undefined, owner)).status, 404);
+    assert.equal((await (await request('/v1/public')).json()).companies.length, 0);
+    assert.equal((await client.query('SELECT company_id FROM company_contacts WHERE company_id=$1', [id])).rows.length, 0);
+    assert.equal((await client.query('SELECT company_id FROM company_memberships WHERE company_id=$1', [id])).rows.length, 0);
+    assert.equal((await client.query('SELECT id FROM users')).rows.length, 3);
     await client.query("UPDATE users SET role='member' WHERE email='admin@example.ee'");
     assert.equal((await request('/v1/admin/companies',undefined,admin)).status,403);
   } finally { await client.close(); }
