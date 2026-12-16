@@ -3,7 +3,7 @@ import { activityEventSchema } from '@leek/contracts';
 import type { createEventListings } from './event-listings';
 import type { createWorkListings } from './work-listings';
 import type { createSiteContent } from './site-content';
-import { defaultSiteContent, defaultSiteTheme } from '@leek/contracts';
+import { defaultPackageSettings, defaultSiteContent, defaultSiteTheme } from '@leek/contracts';
 import type { createInquiries } from './inquiries';
 import type { createProductListings } from './product-listings';
 import type { createServiceListings } from './service-listings';
@@ -58,6 +58,10 @@ export function createApp(repository: Repository, origins: string[] = [], auth?:
   return c.body(null, 204);
  });
  app.get('/health',async c=>{try {await repository.check();return c.json({status:'ok'});}catch{return c.json({status:'unavailable'},503);}});
+ app.get('/v1/packages', async c => {
+  c.header('Cache-Control', 'no-store');
+  return c.json(billing ? await billing.packageSettings() : { version: 0, plans: defaultPackageSettings });
+ });
  app.get('/v1/site-content', async c => {
   c.header('Cache-Control', 'no-store');
   return c.json(site ? await site.read() : { version: 0, content: defaultSiteContent, theme: defaultSiteTheme });

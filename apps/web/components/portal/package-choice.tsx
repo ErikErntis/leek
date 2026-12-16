@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { Plan } from '@leek/contracts';
+import { formatPackageAmount, type Plan } from '@leek/contracts';
 import type { PortalCompany, PortalData } from '../../lib/portal';
 
 /** Regular package management, after the first subscription decision. */
@@ -34,7 +34,7 @@ export function PackageChoice({ company, plans, available }: {
       if (checkout) {
         const response = await fetch(`/api/portal/company/${company.id}/checkout`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plan }), signal: AbortSignal.timeout(20000),
+          body: JSON.stringify({ plan, amount: plans.find(item => item.id === plan)?.amount }), signal: AbortSignal.timeout(20000),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error ?? 'Maksmist ei saanud alustada.');
@@ -60,15 +60,15 @@ export function PackageChoice({ company, plans, available }: {
       <div className="plans" role="group" aria-label="Vali ettevõtte pakett">
         {plans.map(plan => (
           <button type="button" key={plan.id} className={`plan-card package-card ${selected === plan.id ? 'selected' : ''}`} aria-pressed={selected === plan.id} onClick={() => setSelected(plan.id)} disabled={busy}>
-            <span className="eyebrow">{plan.id === 'free' ? 'HEA ALGUS' : plan.id === 'visibility' ? 'ROHKEM VÕIMALUSI' : 'SUUREM NÄHTAVUS'}</span>
+            <span className="eyebrow">{plan.tagline}</span>
             <h2>{plan.name}</h2>
-            <p className="package-price">{plan.amount / 100} € <small>/ aasta</small></p>
+            <p className="package-price">{formatPackageAmount(plan.amount)} <small>/ aasta</small></p>
             <ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
             <span>{selected === plan.id ? '✓ Valitud' : 'Vali pakett'}</span>
           </button>
         ))}
       </div>
-      <p className="muted">Esialgsed aastahinnad. Ühekordne makse, automaatset pikenemist ei ole.</p>
+      <p className="muted">Ühekordne makse, automaatset pikenemist ei ole.</p>
       {!available && <p>Maksmine pole veel avatud. Seni saad kasutada tasuta paketti.</p>}
       {error && <p role="alert" className="package-error">{error}</p>}
       <div className="package-actions">

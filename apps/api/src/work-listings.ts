@@ -48,7 +48,7 @@ export function createWorkListings(db: Database) {
     if (!current || current.version !== version) throw new CompanyError(409, 'Kuulutus on vahepeal muutunud või juba üle vaadatud. Värskenda järjekorda.');
     const content = ownListing(current).content;
     if (decision === 'approve') {
-     if (!company || !canManageWork(company)) throw new CompanyError(403, 'Avaldamiseks on vajalik kinnitatud ettevõte ja aktiivne Eestvedaja pakett.');
+     if (!company || !canManageWork(company)) throw new CompanyError(403, 'Avaldamiseks on vajalik kinnitatud ettevõte ja aktiivne töökuulutuste võimalusega pakett.');
      const valid = workSubmitSchema.safeParse(content);
      if (!valid.success) throw new CompanyError(400, valid.error.issues[0]!.message);
     }
@@ -93,7 +93,7 @@ export function createWorkListings(db: Database) {
      }).where(match).returning();
      return ownListing(updated!);
     }
-    if (!lockedCompany || !canManageWork(lockedCompany)) throw new CompanyError(403, 'Töökuulutuste lisamiseks ja muutmiseks on vajalik aktiivne kolmas pakett Eestvedaja ning kinnitatud ettevõte.');
+    if (!lockedCompany || !canManageWork(lockedCompany)) throw new CompanyError(403, 'Töökuulutuste lisamiseks ja muutmiseks on vajalik aktiivne töökuulutuste võimalusega pakett ning kinnitatud ettevõte.');
     if (current?.reviewState === 'pending' || current?.status === 'pending') {
      throw new CompanyError(409, 'Võta kuulutus enne muutmist ülevaatuselt tagasi.');
     }

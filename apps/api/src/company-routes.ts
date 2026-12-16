@@ -16,7 +16,7 @@ import type { createProfileService } from './company-profile';
 import { profileSaveSchema } from '@leek/contracts';
 import { logError } from './log-error';
 import type { createBilling } from './billing';
-import { planSchema } from '@leek/contracts';
+import { packageAmountSchema, packageSettingsDocumentSchema, planSchema } from '@leek/contracts';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { companySubmissionSchema, reviewDecisionSchema } from '@leek/contracts';
@@ -109,9 +109,11 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     if (!billing) return c.json({ error: 'Maksmine pole seadistatud.' }, 503);
     if (!validId(c.req.param('id'))) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
     let body: unknown; try { body = await c.req.json(); } catch { return c.json({ error: 'Vigane päring.' }, 400); }
-    const selected = (body as { plan?: unknown } | null)?.plan;
-    if (selected !== undefined && !planSchema.safeParse(selected).success) return c.json({ error: 'Vali sobiv pakett.' }, 400);
-    return c.json(await billing.checkout(c.get('userId'), c.req.param('id'), selected as import('@leek/contracts').Plan | undefined));
+    const { plan, amount } = (body ?? {}) as { plan?: unknown; amount?: unknown };
+    const selected = planSchema.optional().safeParse(plan);
+    const expectedAmount = packageAmountSchema.optional().safeParse(amount);
+    if (!selected.success || !expectedAmount.success) return c.json({ error: 'Kontrolli paketti ja hinda.' }, 400);
+    return c.json(await billing.checkout(c.get('userId'), c.req.param('id'), selected.data, expectedAmount.data));
   });
   routes.post('/v1/my/companies', async c => {
     let body: unknown;
@@ -285,6 +287,16 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
     await products.resolveHelp(c.req.param('id'));
     return c.json({ ok: true });
   });
+  routes.get('/v1/admin/packages', async c => {
+    if (!billing) return c.json({ error: 'Paketihaldus pole saadaval.' }, 503);
+    return c.json(await billing.packageSettings());
+  });
+  routes.post('/v1/admin/packages', async c => {
+    if (!billing) return c.json({ error: 'Paketihaldus pole saadaval.' }, 503);
+    const input = packageSettingsDocumentSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: 'Kontrolli pakettide nimesid, kirjeldusi ja aastahindu.' }, 400);
+    return c.json(await billing.savePackageSettings(c.get('userId'), input.data.version, input.data.plans));
+  });
   routes.get('/v1/admin/site-content', async c => {
     if (!site) return c.json({ error: 'Lehe sisu pole seadistatud.' }, 503);
     return c.json(await site.read());
@@ -310,6 +322,15 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
   routes.get('/v1/admin/companies/:id', async c => {
     if (!validId(c.req.param('id'))) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
     return c.json(await service!.detail(c.req.param('id')));
+  });
+  routes.post('/v1/admin/companies/:id/delete', async c => {
+    const id = c.req.param('id');
+    if (!validId(id)) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
+    const body = await c.req.json().catch(() => null);
+    if (typeof body?.registrationCode !== 'string' || !/^\d{8}$/.test(body.registrationCode)) {
+      return c.json({ error: 'Sisesta ettevõtte 8-kohaline registrikood.' }, 400);
+    }
+    return c.json(await service!.remove(id, body.registrationCode));
   });
   routes.post('/v1/admin/companies/:id/review', async c => {
     if (!validId(c.req.param('id'))) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);

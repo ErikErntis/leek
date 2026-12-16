@@ -10,3 +10,13 @@
 .event-admin-cancel { margin-top: 18px; }
 .event-admin-cancel summary { cursor: pointer; color: #a14932; font-weight: 600; font-size: 13px; }
 .event-admin-cancel .admin-form { margin-top: 14px; }
+
+.company-admin-delete { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.company-admin-delete summary { cursor: pointer; color: #a14932; font-weight: 600; }
+.company-admin-delete .admin-form { margin-top: 14px; }
+
+.package-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 16px; }
+.package-settings-grid .panel { margin: 0; min-width: 0; }
+.package-settings-grid legend { font-size: 16px; font-weight: 700; padding: 0; }
+.package-settings-grid input[readonly] { background: #f4f6f1; }
+.package-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

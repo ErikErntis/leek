@@ -5,6 +5,8 @@ import {createHmac} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import {drizzle} from 'drizzle-orm/pglite';
 import * as schema from '@leek/db/schema';
+import { createApp, type AuthHandler } from './app';
+import { createCompanyService } from './company-service';
 import {createBilling,verifyStripeSignature} from './billing';
 import {createPortalTransfer} from './portal-transfer';
 import {billingMigration} from '../../../packages/db/src/migrate-billing';
@@ -14,17 +16,18 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
  const original={key:process.env.STRIPE_SECRET_KEY,secret:process.env.STRIPE_WEBHOOK_SECRET,portal:process.env.BETTER_AUTH_URL};
  process.env.STRIPE_SECRET_KEY='sk_test_local';process.env.STRIPE_WEBHOOK_SECRET='whsec_test';process.env.BETTER_AUTH_URL='https://web.test';
  try{
-  for(const name of ['0000_stormy_paibok.sql','0001_flaky_nebula.sql','0002_moaning_zarda.sql'])await client.exec(await readFile(new URL(`../../../packages/db/migrations/${name}`,import.meta.url),'utf8'));
+  for(const name of ['0000_stormy_paibok.sql','0001_flaky_nebula.sql','0002_moaning_zarda.sql','0004_site_content.sql'])await client.exec(await readFile(new URL(`../../../packages/db/migrations/${name}`,import.meta.url),'utf8'));
   await client.exec(billingMigration);await client.exec(billingMigration);
   const db=drizzle(client,{schema}) as unknown as Parameters<typeof createBilling>[0];
   const [user]=await db.insert(schema.users).values({name:'Owner',email:'owner@test.ee'}).returning();
   const [company]=await db.insert(schema.companies).values({name:'Firma',slug:'firma',registrationCode:'12345678',category:'Teenused',municipality:'Harku vald',email:'firma@test.ee',website:'',requestedPlan:'visibility',preferredSubscription:2,status:'pending'}).returning();
   await db.insert(schema.memberships).values({userId:user!.id,companyId:company!.id,role:'owner'});
   const sessions=new Map<string,{id:string;url:string;status:string;success_url:string}>();let requests=0;
+  const quotes: { amount: string | null; name: string | null }[] = [];
   const transport:typeof fetch=async(url,init)=>{
    const path=String(url).split('/v1/')[1]!;
    if(path==='checkout/sessions'){
-    const body=new URLSearchParams(String(init?.body));assert.equal(body.get('line_items[0][price_data][unit_amount]'),'5000');assert.ok(body.get('success_url')?.startsWith('https://web.test/portaal/pakett?'));assert.ok(body.get('cancel_url')?.startsWith('https://web.test/portaal/pakett?'));
+    const body=new URLSearchParams(String(init?.body));quotes.push({ amount: body.get('line_items[0][price_data][unit_amount]'), name: body.get('line_items[0][price_data][product_data][name]') });assert.ok(body.get('success_url')?.startsWith('https://web.test/portaal/pakett?'));assert.ok(body.get('cancel_url')?.startsWith('https://web.test/portaal/pakett?'));
     const id=`cs_test_${++requests}`;const session={id,url:`https://checkout.stripe.com/c/pay/${id}`,status:'open',success_url:body.get('success_url')!};sessions.set(id,session);return Response.json(session);
    }
    const id=path.split('/')[2]!;const session=sessions.get(id)!;if(path.endsWith('/expire'))session.status='expired';return Response.json(session);
@@ -48,6 +51,47 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
   await assert.rejects(billing.choose(uid,id,'free'),/Aktiivse/);
   await client.query("UPDATE companies SET paid_until=now()-interval '1 second' WHERE id=$1",[id]);assert.equal((await billing.overview(uid)).companies[0]!.plan,'free');
   await billing.checkout(uid,id);const stale=sessions.get('cs_test_3')!;stale.success_url='https://retired-portal.test/pakett';await billing.checkout(uid,id);assert.equal(stale.status,'expired');assert.equal(requests,4);
+  const [admin] = await db.insert(schema.users).values({ name: 'Admin', email: 'admin@test.ee', role: 'admin' }).returning();
+  const auth = {
+   api: { getSession: async ({ headers }: { headers: Headers }) => {
+    const userForRequest = headers.get('cookie') === 'admin' ? admin : headers.get('cookie') === 'owner' ? user : null;
+    return userForRequest ? { user: userForRequest } : null;
+   } },
+  } as unknown as AuthHandler;
+  const origin = 'https://admin.test';
+  const app = createApp(
+   { check: async () => {}, readPublic: async () => ({ companies: [], jobs: [], offers: [], source: 'database' }) },
+   [origin], auth, createCompanyService(db), billing,
+  );
+  const defaults = await billing.packageSettings();
+  assert.equal(defaults.version, 0);
+  const plans = { ...defaults.plans, visibility: { ...defaults.plans.visibility, amount: 6490, name: 'Kasvupakett' } };
+  const save = (body: unknown, cookie = 'admin') => app.request('/v1/admin/packages', {
+   method: 'POST', headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  assert.equal((await app.request('/v1/admin/packages')).status, 401);
+  assert.equal((await save({ version: 0, plans }, 'owner')).status, 403);
+  assert.equal((await save({ version: 0, plans: { ...plans, free: { ...plans.free, amount: 100 } } })).status, 400);
+  const saves = await Promise.all([save({ version: 0, plans }), save({ version: 0, plans })]);
+  assert.deepEqual(saves.map(response => response.status).sort(), [200, 409]);
+  assert.deepEqual(await (await app.request('/v1/packages')).json(), { version: 1, plans });
+  assert.equal((await billing.overview(uid)).plans.find(plan => plan.id === 'visibility')?.amount, 6490);
+  await assert.rejects(billing.checkout(uid, id, 'visibility', 5000), /hind on muutunud/);
+  assert.equal(sessions.get('cs_test_4')!.status, 'open');
+  const updated = await billing.checkout(uid, id, 'visibility', 6490);
+  assert.match(updated.url, /cs_test_5/);
+  assert.equal(sessions.get('cs_test_4')!.status, 'expired');
+  assert.deepEqual(quotes[0], { amount: '5000', name: 'Loode24 Edendaja – 1 aasta' });
+  assert.deepEqual(quotes[4], { amount: '6490', name: 'Loode24 Kasvupakett – 1 aasta' });
+  const revised = { ...plans, visibility: { ...plans.visibility, amount: 6990 } };
+  assert.equal((await save({ version: 1, plans: revised })).status, 200);
+  assert.equal((await billing.packageSettings()).version, 2);
+  const [quotedCheckout] = await db.select().from(schema.billingCheckouts)
+   .where((await import('drizzle-orm')).eq(schema.billingCheckouts.stripeSessionId, 'cs_test_5'));
+  await billing.webhook({ type: 'checkout.session.completed', data: { object: {
+   id: 'cs_test_5', payment_status: 'paid', amount_total: 6490, currency: 'eur', client_reference_id: quotedCheckout!.id,
+  } } });
+  assert.equal((await billing.overview(uid)).companies[0]!.plan, 'visibility');
   const transfer=createPortalTransfer(db);const {code}=await transfer.issue('__Secure-leek.session_token=signed; other=secret');assert.match(code,/^[a-f0-9]{64}$/);assert.equal(await transfer.redeem(code),'__Secure-leek.session_token=signed');assert.equal(await transfer.redeem(code),undefined);
   const expired=await transfer.issue('leek.session_token=signed');await client.exec("UPDATE portal_tickets SET expires_at=now()-interval '1 second'");assert.equal(await transfer.redeem(expired.code),undefined);
   const raw=JSON.stringify(event);const timestamp=Math.floor(Date.now()/1000);const signature=createHmac('sha256','secret').update(`${timestamp}.${raw}`).digest('hex');
@@ -81,7 +125,7 @@ test('paid checkouts recover without webhooks, remain idempotent and never charg
  const original = { STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET, BETTER_AUTH_URL: process.env.BETTER_AUTH_URL };
  Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_local', STRIPE_WEBHOOK_SECRET: 'whsec_test', BETTER_AUTH_URL: 'https://web.test' });
  try {
-  for (const name of ['0000_stormy_paibok.sql','0001_flaky_nebula.sql','0002_moaning_zarda.sql']) await client.exec(await readFile(new URL(`../../../packages/db/migrations/${name}`, import.meta.url), 'utf8'));
+  for (const name of ['0000_stormy_paibok.sql','0001_flaky_nebula.sql','0002_moaning_zarda.sql','0004_site_content.sql']) await client.exec(await readFile(new URL(`../../../packages/db/migrations/${name}`, import.meta.url), 'utf8'));
   await client.exec(billingMigration);
   const db = drizzle(client, { schema }) as unknown as Parameters<typeof createBilling>[0];
   const [user] = await db.insert(schema.users).values({ name: 'Owner', email: 'recovery@test.ee' }).returning();

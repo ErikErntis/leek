@@ -3,7 +3,7 @@ import { CompanyCelebration } from '../../../components/company/company-celebrat
 import { requireCompanyOnboardingAccess } from '../../../lib/company-access';
 import { getOwnCompany } from '../../../lib/company-api';
 import { notFound } from 'next/navigation';
-import { getPricingPlan } from '../../../lib/pricing';
+import { getPricingPlan } from '../../../lib/pricing-data';
 
 export const metadata: Metadata = { title: 'Hea töö. Siit algab koostöö.', robots: { index: false, follow: false } };
 
@@ -12,5 +12,5 @@ export default async function CompanyCompletePage({ searchParams }: { searchPara
   const id = (await searchParams).id;
   if (typeof id !== 'string') notFound();
   const company = await getOwnCompany(id);
-  return <CompanyCelebration selectedPlan={getPricingPlan(company.requestedPlan)} companyName={company.name} status={company.status} reviewNote={company.reviewNote} />;
+  return <CompanyCelebration selectedPlan={await getPricingPlan(company.requestedPlan)} companyName={company.name} status={company.status} reviewNote={company.reviewNote} />;
 }

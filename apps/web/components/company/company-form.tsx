@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, Layers, LockKeyhole, Users } from 'lucide-react';
 import { categories } from '@leek/contracts';
 import { Dropdown } from '@leek/ui/dropdown';
-import { formatAnnualPrice, type PricingPlan } from '../../lib/pricing';
+import { formatPackageAmount } from '@leek/contracts';
+import type { PricingPlan } from '../../lib/pricing';
 import { emptyCompanyValues, employeeBands, stepFields, validateCompany, type CompanyErrors, type CompanyValues } from './validation';
 import styles from './company.module.css';
 import { useRouter } from 'next/navigation';
@@ -95,7 +96,7 @@ export function CompanyForm({ selectedPlan }: { selectedPlan?: PricingPlan }) {
         <aside className={styles.sidebar}>
           <ol className={styles.steps} aria-label="Ettevõtte lisamise etapid">{steps.map((title, index) => <li key={title} aria-current={step === index ? 'step' : undefined} className={index < step ? styles.complete : ''}><span>{index < step ? <Check size={17} aria-hidden="true" /> : `0${index + 1}`}</span><div><small>SAMM {index + 1}</small><strong>{title}</strong></div></li>)}</ol>
           <div className={styles.note}><Building2 size={22} aria-hidden="true" /><strong>Kohalikud tegijad. Ühised võimalused.</strong><p>Ettevõtluskeskkond on mõeldud ainult Loode-Eestis tegutsevatele ettevõtetele.</p></div>
-          <div className={styles.plan}><small>{selectedPlan ? 'VALITUD PAKETT' : 'ETTEVÕTTE PAKETT'}</small><strong>{selectedPlan ? selectedPlan.name : 'Paketi saad valida hiljem'}</strong>{selectedPlan && <p>{formatAnnualPrice(selectedPlan.annualPrice)} / aastas · esialgne hind</p>}<p>Paketti saad jooksvalt vahetada. Tasulise paketi eest tasumine toimub pärast ettevõtte konto kinnitamist.</p></div>
+          <div className={styles.plan}><small>{selectedPlan ? 'VALITUD PAKETT' : 'ETTEVÕTTE PAKETT'}</small><strong>{selectedPlan ? selectedPlan.name : 'Paketi saad valida hiljem'}</strong>{selectedPlan && <p>{formatPackageAmount(selectedPlan.amount)} / aastas</p>}<p>Paketti saad jooksvalt vahetada. Tasulise paketi eest tasumine toimub pärast ettevõtte konto kinnitamist.</p></div>
         </aside>
         <section className={styles.panel} aria-labelledby={`${id}-title`}>
           <div className={styles.preview}>Andmed saadetakse Loode24 haldurile ülevaatamiseks. Ettevõte avaldatakse pärast kinnitamist.</div>

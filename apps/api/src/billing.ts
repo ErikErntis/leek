@@ -1,17 +1,18 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, sql, eq, desc, inArray, lte } from 'drizzle-orm';
 import { companies, memberships, billingCheckouts, type createDatabase } from '@leek/db';
-import type { Plan } from '@leek/contracts';
+import { defaultPackageSettings, pricingPlanIds, type PackageSettings, type Plan } from '@leek/contracts';
+import { readPackageSettings, savePackageSettings } from './package-settings';
 import { CompanyError } from './company-service';
 import { logError } from './log-error';
 type Checkout = typeof billingCheckouts.$inferSelect;
 type PaidSession = { id: string; payment_status?: string; amount_total?: number; currency?: string; client_reference_id?: string };
 type Database = ReturnType<typeof createDatabase>['db'];
-export const plans = [
-  { id: 'free', name: 'Alustaja', amount: 0, features: ['Ettevõtte profiil', 'Üks teenus'] },
-  { id: 'visibility', name: 'Edendaja', amount: 5000, features: ['Piiramatult teenuseid', 'Statistika', 'Üritusekuulutused'] },
-  { id: 'employer', name: 'Eestvedaja', amount: 15000, features: ['Piiramatult teenuseid', 'Statistika', 'Töö- ja üritusekuulutused', 'Esiletõstmine'] },
-] as const;
+const planFeatures = {
+  free: ['Ettevõtte profiil', 'Üks teenus'],
+  visibility: ['Piiramatult teenuseid', 'Statistika', 'Üritusekuulutused'],
+  employer: ['Piiramatult teenuseid', 'Statistika', 'Töö- ja üritusekuulutused', 'Esiletõstmine'],
+} satisfies Record<Plan, string[]>;
 export const subscriptionId = (plan: Plan): 1 | 2 | 3 => plan === 'visibility' ? 2 : plan === 'employer' ? 3 : 1;
 export const subscriptionPlan = (id: number | null): Plan => id === 2 ? 'visibility' : id === 3 ? 'employer' : 'free';
 const fail = (message: string): never => { throw new CompanyError(409, message); };
@@ -72,6 +73,9 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
     return false;
   }
   return {
+    packageSettings: () => readPackageSettings(db),
+    savePackageSettings: (userId: string, version: number, plans: PackageSettings) =>
+      savePackageSettings(db, userId, version, plans),
     async overview(userId: string) {
       let rows = await db.select({ company: companies }).from(memberships).innerJoin(companies, eq(memberships.companyId, companies.id)).where(and(eq(memberships.userId, userId), eq(memberships.role, 'owner'))).orderBy(desc(companies.createdAt));
       const failedChecks = new Set<string>();
@@ -100,6 +104,8 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
         await db.update(companies).set({ currentSubscription: 1, plan: 'free', featured: false, updatedAt: now }).where(and(inArray(companies.id, expired.map(({ company }) => company.id)), inArray(companies.currentSubscription, [2, 3]), lte(companies.paidUntil, now)));
         for (const { company } of expired) company.currentSubscription = 1;
       }
+      const { plans: settings } = await readPackageSettings(db);
+      const plans = pricingPlanIds.map(id => ({ id, ...settings[id], features: planFeatures[id] }));
       return { companies: rows.map(({ company }) => ({ id: company.id, paymentCheckFailed: failedChecks.has(company.id), name: company.name, slug: company.slug, status: company.status, reviewNote: company.reviewNote, requestedPlan: company.requestedPlan, preferredSubscription: company.preferredSubscription, currentSubscription: company.currentSubscription, plan: company.currentSubscription !== null && company.paidUntil && company.paidUntil > now ? subscriptionPlan(company.currentSubscription) : 'free', paidUntil: company.paidUntil?.toISOString() ?? null })), plans, checkoutAvailable: Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.BETTER_AUTH_URL) };
     },
     async choose(userId: string, id: string, plan: Plan) {
@@ -117,7 +123,7 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
         return { ok: true };
       });
     },
-    async checkout(userId: string, id: string, expectedPlan?: Plan) {
+    async checkout(userId: string, id: string, expectedPlan?: Plan, expectedAmount?: number) {
       if (!process.env.STRIPE_WEBHOOK_SECRET || !process.env.BETTER_AUTH_URL) fail('Maksmine pole veel seadistatud. Saad jätkata tasuta paketiga.');
       return db.transaction(async raw => {
         const tx = raw as unknown as Database;
@@ -125,27 +131,35 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
         if (company.status !== 'published') fail('Maksta saab pärast ettevõtte kinnitamist.');
         if (company.paidUntil && company.paidUntil > new Date()) return { activated: true, url: successURL(id) };
         if (expectedPlan && company.requestedPlan !== expectedPlan) fail('Paketivalik on vahepeal muutunud. Vali pakett uuesti.');
-        const plan = plans.find(p => p.id === company.requestedPlan)!;
-        if (plan.id === 'free') fail('Tasuta paketi eest ei ole vaja maksta.');
+        const planId = company.requestedPlan;
+        if (planId === 'free') fail('Tasuta paketi eest ei ole vaja maksta.');
+        const { plans } = await readPackageSettings(tx);
+        const plan = plans[planId];
         const [existing] = await tx.select().from(billingCheckouts).where(and(eq(billingCheckouts.companyId, id), eq(billingCheckouts.status, 'pending')));
-        if (existing?.stripeSessionId) {
-          const session = await stripe(`checkout/sessions/${existing.stripeSessionId}`);
-          if (await activate(tx, existing, session)) return { activated: true, url: successURL(id) };
+        const session = existing?.stripeSessionId
+          ? await stripe(`checkout/sessions/${existing.stripeSessionId}`)
+          : undefined;
+        if (existing && session && await activate(tx, existing, session)) {
+          return { activated: true, url: successURL(id) };
+        }
+        if (session?.status === 'complete') fail('Makse on töötlemisel. Värskenda lehte mõne hetke pärast.');
+        if (expectedAmount !== undefined && plan.amount !== expectedAmount) fail('Paketi hind on muutunud. Värskenda lehte ja vaata uut hinda.');
+        if (existing && session) {
           if (session.status === 'open') {
-            const expectedReturn = successURL(id);
-            if (session.success_url === expectedReturn) return { url: session.url };
-            // A Checkout created before the portal move still points at the retired domain.
-            await stripe(`checkout/sessions/${existing.stripeSessionId}/expire`, new URLSearchParams());
+            if (existing.plan === planId && existing.amount === plan.amount && session.success_url === successURL(id)) {
+              return { url: session.url };
+            }
+            // Replace sessions with a stale quote or return URL.
+            await stripe(`checkout/sessions/${session.id}/expire`, new URLSearchParams());
           }
-          if (session.status === 'complete') fail('Makse on töötlemisel. Värskenda lehte mõne hetke pärast.');
           await tx.update(billingCheckouts).set({ status: 'expired' }).where(eq(billingCheckouts.id, existing.id));
         }
-        const [record] = await tx.insert(billingCheckouts).values({ companyId: id, plan: plan.id, amount: plan.amount }).returning();
+        const [record] = await tx.insert(billingCheckouts).values({ companyId: id, plan: planId, amount: plan.amount }).returning();
         const portal = new URL(process.env.BETTER_AUTH_URL!).origin;
-        const body = new URLSearchParams({ mode: 'payment', 'payment_method_types[0]': 'card', client_reference_id: record!.id, 'payment_intent_data[metadata][leekCheckoutId]': record!.id, 'metadata[companyId]': id, 'metadata[plan]': plan.id, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(plan.amount), 'line_items[0][price_data][product_data][name]': `Loode24 ${plan.name} – 1 aasta`, 'line_items[0][quantity]': '1', success_url: `${portal}/portaal/pakett?company=${id}&payment=success`, cancel_url: `${portal}/portaal/pakett?company=${id}&payment=cancelled` });
-        const session = await stripe('checkout/sessions', body, record!.id);
-        await tx.update(billingCheckouts).set({ stripeSessionId: session.id }).where(eq(billingCheckouts.id, record!.id));
-        return { url: session.url };
+        const body = new URLSearchParams({ mode: 'payment', 'payment_method_types[0]': 'card', client_reference_id: record!.id, 'payment_intent_data[metadata][leekCheckoutId]': record!.id, 'metadata[companyId]': id, 'metadata[plan]': planId, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(plan.amount), 'line_items[0][price_data][product_data][name]': `Loode24 ${plan.name} – 1 aasta`, 'line_items[0][quantity]': '1', success_url: `${portal}/portaal/pakett?company=${id}&payment=success`, cancel_url: `${portal}/portaal/pakett?company=${id}&payment=cancelled` });
+        const created = await stripe('checkout/sessions', body, record!.id);
+        await tx.update(billingCheckouts).set({ stripeSessionId: created.id }).where(eq(billingCheckouts.id, record!.id));
+        return { url: created.url };
       });
     },
     async webhook(event: { id?: string; type: string; data: { object: PaidSession & { metadata?: { leekCheckoutId?: string } } } }) {
@@ -155,8 +169,13 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
         // A card can be retried in the same Checkout session. Keep that session open.
         await db.execute(sql`
           INSERT INTO company_notifications(company_id, kind, subject, source_event)
-          SELECT company_id, 'payment.failed', CASE plan WHEN 'employer' THEN 'Eestvedaja' ELSE 'Edendaja' END, ${event.id}
-          FROM billing_checkouts WHERE id = ${id} AND status = 'pending'
+          SELECT checkout.company_id, 'payment.failed',
+            coalesce(settings.content -> (checkout.plan::text) ->> 'name',
+              CASE checkout.plan WHEN 'employer' THEN ${defaultPackageSettings.employer.name} ELSE ${defaultPackageSettings.visibility.name} END),
+            ${event.id}
+          FROM billing_checkouts AS checkout
+          LEFT JOIN site_settings AS settings ON settings.id = 'packages'
+          WHERE checkout.id = ${id} AND checkout.status = 'pending'
           ON CONFLICT (source_event) DO NOTHING
         `);
         return;

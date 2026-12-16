@@ -116,7 +116,7 @@ export function createEventListings(db:Database) {
     }
     if (decision === 'approve') {
      if (!company || !canManageEvents(company)) {
-      throw new CompanyError(403, 'Avaldamiseks on vajalik kinnitatud ettevõte ning aktiivne Edendaja või Eestvedaja pakett.');
+      throw new CompanyError(403, 'Avaldamiseks on vajalik kinnitatud ettevõte ning aktiivne ürituste võimalusega pakett.');
      }
      const valid = eventSubmitSchema.safeParse(current.content);
      if (!valid.success) throw new CompanyError(400, valid.error.issues[0]!.message);
@@ -153,7 +153,7 @@ export function createEventListings(db:Database) {
      }).where(match).returning();
      return ownEvent(updated!);
     }
-    if(!canManageEvents(owner.company))throw new CompanyError(403,'Ürituste lisamiseks ja muutmiseks on vajalik kinnitatud ettevõte ning aktiivne Edendaja või Eestvedaja pakett.');
+    if(!canManageEvents(owner.company))throw new CompanyError(403,'Ürituste lisamiseks ja muutmiseks on vajalik kinnitatud ettevõte ning aktiivne ürituste võimalusega pakett.');
     if(current?.reviewState==='pending')throw new CompanyError(409,'Võta üritus enne muutmist ülevaatuselt tagasi.');
     if(action.action==='submit') {
      const valid=eventSubmitSchema.safeParse(action.content);

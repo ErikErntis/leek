@@ -1,4 +1,15 @@
-import { requireAdmin } from '../../lib/data';
-import { AdminLogout } from '../../components/admin-auth';
 import { WorkspaceShell } from '@leek/ui';
-export default async function Plans(){await requireAdmin();return <WorkspaceShell kind="admin" active="/paketid" siteUrl={process.env.SITE_URL} demo={false} actions={<AdminLogout/>}><div className="workspace-heading"><div><h1>Paketid</h1><p>Liitumistasemed ja nende kavandatud võimalused.</p></div></div><div className="plans">{[['Alustaja','Ettevõtte kirje kataloogis'],['Edendaja','Ettevõtte profiil ja reklaamid'],['Eestvedaja','Profiil, reklaamid ja töökuulutused']].map(([name,text])=><section className="plan-card" key={name}><span className="eyebrow">PAKETI KAVAND</span><h2>{name}</h2><p>{text}</p></section>)}</div><p className="notice-panel">Hindade ja paketiõiguste muutmine ei ole selles esimeses versioonis avatud.</p></WorkspaceShell>;}
+import { AdminLogout } from '../../components/admin-auth';
+import { PackageSettingsForm } from '../../components/package-settings-form';
+import { getPackageSettings } from '../../lib/data';
+
+export default async function Plans() {
+  const settings = await getPackageSettings();
+  return <WorkspaceShell kind="admin" active="/paketid" siteUrl={process.env.SITE_URL} demo={false} actions={<AdminLogout />}>
+    <div className="workspace-heading"><div>
+      <h1>Paketid</h1>
+      <p>Muuda liitumislehel kuvatavat infot ja uute maksete aastahindu.</p>
+    </div></div>
+    <PackageSettingsForm initial={settings} />
+  </WorkspaceShell>;
+}

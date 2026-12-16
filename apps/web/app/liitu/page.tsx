@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { ArrowRight, Check, Flame, Minus, Sprout, TrendingUp } from 'lucide-react';
 import { RegionNotice } from '../../components/region-notice';
-import { formatAnnualPrice, pricingPlans, registrationHref, type PricingPlan } from '../../lib/pricing';
+import { formatPackageAmount } from '@leek/contracts';
+import { getPricingPlans } from '../../lib/pricing-data';
+import { registrationHref, type PricingPlan } from '../../lib/pricing';
 import styles from './pricing.module.css';
 
 export const metadata: Metadata = {
@@ -29,7 +31,8 @@ function Availability({ included }: { included: boolean }) {
     : <span className={styles.unavailable}><Minus size={17} aria-hidden="true" /><span className={styles.srOnly}>Ei sisaldu</span></span>;
 }
 
-export default function JoinPage() {
+export default async function JoinPage() {
+  const pricingPlans = await getPricingPlans();
   return (
     <div className={`container ${styles.page}`}>
       <section className={styles.intro} aria-labelledby="pricing-title">
@@ -47,7 +50,6 @@ export default function JoinPage() {
       <section id="paketid" className={styles.cardsSection} aria-label="Aastapaketid">
         <div className={styles.priceNote}>
           <span>AASTAPAKETID · ETTEVÕTTE KOHTA</span>
-          <span className={styles.draftBadge}>Esialgsed hinnad</span>
         </div>
         <p className={styles.paymentNote}>Paketti saad jooksvalt vahetada. Tasulise paketi eest tasumine toimub pärast ettevõtte konto kinnitamist.</p>
         <div className={styles.cards}>
@@ -58,7 +60,7 @@ export default function JoinPage() {
                 <div className={styles.cardTop}><span className={styles.planIcon}><Icon size={23} aria-hidden="true" /></span><span>{plan.tagline}</span></div>
                 <h2>{plan.name}</h2>
                 <p className={styles.description}>{plan.description}</p>
-                <div className={styles.price}><strong>{formatAnnualPrice(plan.annualPrice)}</strong><span>/ aastas</span></div>
+                <div className={styles.price}><strong>{formatPackageAmount(plan.amount)}</strong><span>/ aastas</span></div>
                 <p className={styles.perCompany}>Ühele ettevõttele</p>
                 <a href={registrationHref(plan)} className={`${styles.cta} ${plan.highlighted ? styles.primary : ''}`}>
                   {plan.cta} <ArrowRight size={17} aria-hidden="true" />
@@ -70,7 +72,6 @@ export default function JoinPage() {
             );
           })}
         </div>
-        <p className={styles.provisional}>Kuvatud hinnad ja pakettide võimalused on esialgsed ning võivad enne teenuse avamist muutuda.</p>
       </section>
 
       <section className={styles.comparison} aria-labelledby="comparison-title">
@@ -78,7 +79,7 @@ export default function JoinPage() {
         <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="Pakettide võrdlus; väiksel ekraanil horisontaalselt keritav">
           <table className={styles.table}>
             <caption className={styles.srOnly}>Loode24 ettevõttepakettide hinnad ja võimalused</caption>
-            <thead><tr><th scope="col">Võimalus</th>{pricingPlans.map(plan => <th scope="col" key={plan.id}>{plan.name}<small>{formatAnnualPrice(plan.annualPrice)} / aastas</small></th>)}</tr></thead>
+            <thead><tr><th scope="col">Võimalus</th>{pricingPlans.map(plan => <th scope="col" key={plan.id}>{plan.name}<small>{formatPackageAmount(plan.amount)} / aastas</small></th>)}</tr></thead>
             <tbody>
               <tr><th scope="row">Ettevõtte registreerimine ja profiil</th>{pricingPlans.map(plan => <td key={plan.id}><Availability included /></td>)}</tr>
               <tr><th scope="row">Teenuste lisamine</th>{pricingPlans.map(plan => <td key={plan.id}>{plan.serviceLimit === null ? 'Piiramatult' : `${plan.serviceLimit} teenus`}</td>)}</tr>

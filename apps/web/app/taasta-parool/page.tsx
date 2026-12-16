@@ -4,7 +4,7 @@ import { PasswordResetForm } from '../../components/auth/password-reset-form';
 import styles from '../../components/auth/auth.module.css';
 import { passwordResetMode } from '../../lib/auth-api';
 import { authDestination } from '../../lib/auth-destination';
-import { getPricingPlan } from '../../lib/pricing';
+import { getPricingPlan } from '../../lib/pricing-data';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Taasta parool', robots: { index: false, follow: false }, referrer: 'no-referrer' };
@@ -15,7 +15,7 @@ export default async function PasswordResetPage({ searchParams }: { searchParams
   const query = await searchParams;
   const loginQuery = new URLSearchParams();
   if (query.next) loginQuery.set('next', authDestination(query.next));
-  const plan = getPricingPlan(query.pakett);
+  const plan = await getPricingPlan(query.pakett);
   if (plan) loginQuery.set('pakett', plan.id);
   const loginHref = loginQuery.size ? `/logi-sisse?${loginQuery}` : '/logi-sisse';
 

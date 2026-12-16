@@ -49,7 +49,7 @@ function WorkPreview({ content, company }: { content: WorkContent; company: stri
  </article>;
 }
 
-export function WorkPortal({ company, initial }: { company: PortalCompany; initial: OwnWork }) {
+export function WorkPortal({ company, initial, packageName }: { company: PortalCompany; initial: OwnWork; packageName: string }) {
  const [items, setItems] = useState(initial.items);
  const [canManage, setCanManage] = useState(initial.canManage);
  const [screen, setScreen] = useState<'list' | 'choose' | 'edit' | 'preview'>('list');
@@ -173,7 +173,7 @@ export function WorkPortal({ company, initial }: { company: PortalCompany; initi
    {screen === 'list' && canManage && <button className="button" type="button" disabled={busy} onClick={() => { setScreen('choose'); setMessage(''); setError(''); }}><Plus size={16} aria-hidden="true" /> Lisa kuulutus</button>}
   </div>
   {!canManage && <section className="panel work-access">
-   <h2>Töökuulutused kuuluvad kolmandasse paketti Eestvedaja</h2>
+   <h2>Töökuulutused kuuluvad paketti „{packageName}“</h2>
    <p>Kuulutuse lisamiseks on vaja kinnitatud ettevõtet ja aktiivset kolmandat paketti.</p>
    <a className="button" href={planHref}>Vaata pakette</a>
   </section>}

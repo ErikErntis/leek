@@ -16,7 +16,7 @@ function EventPreview({content,company}:{content:EventContent;company:string}) {
   {(content.contactEmail||content.contactPhone)&&<section><h3>Korraldaja kontakt</h3><p>{content.contactEmail}<br/>{content.contactPhone}</p></section>}
  </article>;
 }
-export function EventPortal({company,initial}:{company:PortalCompany;initial:OwnEvents}) {
+export function EventPortal({company,initial,packageNames}:{company:PortalCompany;initial:OwnEvents;packageNames:string[]}) {
  const [items,setItems]=useState(initial.items),[canManage,setCanManage]=useState(initial.canManage);
  const [screen,setScreen]=useState<'list'|'edit'|'preview'>('list'),[selected,setSelected]=useState<CompanyEvent|null>(null);
  const [content,setContent]=useState<EventContent>(blankEvent),[priceInput,setPriceInput]=useState('');
@@ -57,7 +57,7 @@ export function EventPortal({company,initial}:{company:PortalCompany;initial:Own
  function select<K extends keyof EventContent>(key:K,label:string,values:Record<string,string>){return <label className="event-field">{label}<select value={String(content[key])} onChange={e=>change(key,e.target.value as EventContent[K])} aria-invalid={Boolean(errors[key])}>{Object.entries(values).map(([value,title])=><option key={value} value={value}>{title}</option>)}</select>{errors[key]&&<span className="event-error">{errors[key]}</span>}</label>;}
  return <div className="event-portal">
   <div className="workspace-heading event-heading"><div><h1>Minu üritused</h1><p>Kutsu inimesi oma ettevõtte töötubadesse, koolitustele ja sündmustele.</p></div>{screen==='list'&&canManage&&<button type="button" className="button" disabled={busy} onClick={create}><Plus size={17}/>Lisa üritus</button>}</div>
-  {!canManage&&<section className="panel event-access"><h2>Üritused kuuluvad Edendaja ja Eestvedaja paketti</h2><p>Lisamiseks ja muutmiseks on vajalik kinnitatud ettevõte ning aktiivne teine või kolmas pakett. Olemasoleva ürituse saad endiselt tühistada või ülevaatuselt tagasi võtta.</p><a className="button" href={`/portaal/pakett?company=${company.id}`}>Vaata pakette</a></section>}
+  {!canManage&&<section className="panel event-access"><h2>Üritused kuuluvad pakettidesse {packageNames.map(name => `„${name}“`).join(' ja ')}</h2><p>Lisamiseks ja muutmiseks on vajalik kinnitatud ettevõte ning üks neist aktiivsetest pakettidest. Olemasoleva ürituse saad endiselt tühistada või ülevaatuselt tagasi võtta.</p><a className="button" href={`/portaal/pakett?company=${company.id}`}>Vaata pakette</a></section>}
   {message&&<p role="status" className="event-success">{message}</p>}{error&&<div role="alert" className="event-error"><p>{error}</p><button type="button" className="text-link" onClick={reload} disabled={busy}>Laadi nimekiri uuesti</button></div>}
   {screen==='list'?<>
    <div className="event-list-controls"><label>Otsi üritust<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ürituse nimi"/></label><label>Olek<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Kõik üritused</option>{Object.entries(eventStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div><p className="muted" aria-live="polite">{visible.length} üritust</p>

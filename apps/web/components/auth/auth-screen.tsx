@@ -3,7 +3,8 @@ import { AuthForm } from './auth-form';
 import type { AuthMode } from './validation';
 import { inquiryAuthDestination } from '../../lib/auth-destination';
 import { RegionNotice } from '../region-notice';
-import { formatAnnualPrice, type PricingPlan } from '../../lib/pricing';
+import { formatPackageAmount } from '@leek/contracts';
+import type { PricingPlan } from '../../lib/pricing';
 import styles from './auth.module.css';
 
 export function AuthScreen({ mode, selectedPlan, nextPath, resetHref }: { mode: AuthMode; selectedPlan?: PricingPlan; nextPath?: string; resetHref?: string }) {
@@ -51,7 +52,7 @@ export function AuthScreen({ mode, selectedPlan, nextPath, resetHref }: { mode: 
             <aside className={styles.planChoice} aria-label="Valitud ettevõttepakett">
               <div className={styles.planChoiceRow}>
                 <div><span>Valitud ettevõttepakett</span><strong>{selectedPlan.name}</strong></div>
-                <div><strong>{formatAnnualPrice(selectedPlan.annualPrice)} <small>/ aastas</small></strong><span>Esialgne hind</span></div>
+                <div><strong>{formatPackageAmount(selectedPlan.amount)} <small>/ aastas</small></strong></div>
               </div>
               <div className={styles.planChoiceBottom}><span>Konto loomine on tasuta.</span><a href="/liitu#paketid">Muuda paketti →</a></div>
             </aside>
