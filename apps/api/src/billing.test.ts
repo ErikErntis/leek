@@ -31,7 +31,9 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
     if (rejectCheckout) return Response.json({
      error: { type: 'invalid_request_error', code: 'parameter_invalid_integer', param: 'line_items[0][price_data][unit_amount]', message: 'customer@example.test' },
     }, { status: 400, headers: { 'Request-Id': 'req_Test123' } });
-    const body=new URLSearchParams(String(init?.body));quotes.push({ amount: body.get('line_items[0][price_data][unit_amount]'), name: body.get('line_items[0][price_data][product_data][name]') });assert.ok(body.get('success_url')?.startsWith('https://web.test/portaal/pakett?'));assert.ok(body.get('cancel_url')?.startsWith('https://web.test/portaal/pakett?'));
+    const body = new URLSearchParams(String(init?.body));
+    assert.equal([...body.keys()].some(key => key.startsWith('payment_method_types') || key.startsWith('automatic_payment_methods')), false);
+    quotes.push({ amount: body.get('line_items[0][price_data][unit_amount]'), name: body.get('line_items[0][price_data][product_data][name]') });assert.ok(body.get('success_url')?.startsWith('https://web.test/portaal/pakett?'));assert.ok(body.get('cancel_url')?.startsWith('https://web.test/portaal/pakett?'));
     const id=`cs_test_${++requests}`;const session={id,url:`https://checkout.stripe.com/c/pay/${id}`,status:'open',success_url:body.get('success_url')!};sessions.set(id,session);return Response.json(session);
    }
    const id=path.split('/')[2]!;const session=sessions.get(id)!;if(path.endsWith('/expire'))session.status='expired';return Response.json(session);
@@ -98,9 +100,10 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
   assert.equal((await billing.packageSettings()).version, 2);
   const [quotedCheckout] = await db.select().from(schema.billingCheckouts)
    .where((await import('drizzle-orm')).eq(schema.billingCheckouts.stripeSessionId, 'cs_test_5'));
-  await billing.webhook({ type: 'checkout.session.completed', data: { object: {
-   id: 'cs_test_5', payment_status: 'paid', amount_total: 6490, currency: 'eur', client_reference_id: quotedCheckout!.id,
-  } } });
+  const deferredSession = { id: 'cs_test_5', amount_total: 6490, currency: 'eur', client_reference_id: quotedCheckout!.id };
+  await billing.webhook({ type: 'checkout.session.completed', data: { object: { ...deferredSession, payment_status: 'unpaid' } } });
+  assert.equal((await billing.overview(uid)).companies[0]!.plan, 'free');
+  await billing.webhook({ type: 'checkout.session.async_payment_succeeded', data: { object: { ...deferredSession, payment_status: 'paid' } } });
   assert.equal((await billing.overview(uid)).companies[0]!.plan, 'visibility');
   const assignmentPath = `/v1/admin/companies/${id}`;
   const readAssignment = async () => {

@@ -196,7 +196,19 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
         }
         const [record] = await tx.insert(billingCheckouts).values({ companyId: id, plan: planId, amount: plan.amount }).returning();
         const portal = new URL(process.env.BETTER_AUTH_URL!).origin;
-        const body = new URLSearchParams({ mode: 'payment', 'payment_method_types[0]': 'card', client_reference_id: record!.id, 'payment_intent_data[metadata][leekCheckoutId]': record!.id, 'metadata[companyId]': id, 'metadata[plan]': planId, 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(plan.amount), 'line_items[0][price_data][product_data][name]': `Loode24 ${plan.name} – 1 aasta`, 'line_items[0][quantity]': '1', success_url: `${portal}/portaal/pakett?company=${id}&payment=success`, cancel_url: `${portal}/portaal/pakett?company=${id}&payment=cancelled` });
+        const body = new URLSearchParams({
+          mode: 'payment',
+          client_reference_id: record!.id,
+          'payment_intent_data[metadata][leekCheckoutId]': record!.id,
+          'metadata[companyId]': id,
+          'metadata[plan]': planId,
+          'line_items[0][price_data][currency]': 'eur',
+          'line_items[0][price_data][unit_amount]': String(plan.amount),
+          'line_items[0][price_data][product_data][name]': `Loode24 ${plan.name} – 1 aasta`,
+          'line_items[0][quantity]': '1',
+          success_url: `${portal}/portaal/pakett?company=${id}&payment=success`,
+          cancel_url: `${portal}/portaal/pakett?company=${id}&payment=cancelled`,
+        });
         const created = await stripe('checkout/sessions', body, record!.id);
         await tx.update(billingCheckouts).set({ stripeSessionId: created.id }).where(eq(billingCheckouts.id, record!.id));
         return { url: created.url };
