@@ -16,7 +16,7 @@ import type { createProfileService } from './company-profile';
 import { profileSaveSchema } from '@leek/contracts';
 import { logError } from './log-error';
 import type { createBilling } from './billing';
-import { companyPackageUpdateSchema, packageAmountSchema, packageSettingsDocumentSchema, planSchema } from '@leek/contracts';
+import { companyPackageUpdateSchema, companyPaymentsPageSchema, packageAmountSchema, packageSettingsDocumentSchema, planSchema } from '@leek/contracts';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { companySubmissionSchema, reviewDecisionSchema } from '@leek/contracts';
@@ -322,6 +322,13 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
   routes.get('/v1/admin/companies/:id', async c => {
     if (!validId(c.req.param('id'))) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
     return c.json(await service!.detail(c.req.param('id')));
+  });
+  routes.get('/v1/admin/companies/:id/payments', async c => {
+    const id = c.req.param('id');
+    if (!validId(id)) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
+    const page = companyPaymentsPageSchema.safeParse(c.req.query('page'));
+    if (!page.success) return c.json({ error: 'Vigane maksete lehekülg.' }, 400);
+    return c.json(await service!.listPayments(id, page.data));
   });
   routes.post('/v1/admin/companies/:id/plan', async c => {
     if (!billing) return c.json({ error: 'Paketihaldus pole saadaval.' }, 503);

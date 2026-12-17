@@ -22,6 +22,26 @@ export const companyPackageUpdateSchema = z.object({
 export type CompanyPackageState = z.infer<typeof companyPackageStateSchema>;
 export type CompanyPackageUpdate = z.infer<typeof companyPackageUpdateSchema>;
 
+export const companyPaymentsPageSize = 20;
+export const companyPaymentsPageSchema = z.string().regex(/^\d{1,4}$/).transform(Number)
+  .pipe(z.number().int().min(1)).optional().default(1);
+
+export const companyPaymentStatusSchema = z.enum(['pending', 'paid', 'failed', 'cancelled', 'expired', 'unknown']);
+export const companyPaymentsSchema = z.object({
+  items: z.array(z.object({
+    id: z.uuid(),
+    plan: planSchema,
+    amount: z.number().int().positive(),
+    status: companyPaymentStatusSchema,
+    stripeSessionId: z.string().nullable(),
+    paidAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime(),
+  })),
+  hasMore: z.boolean(),
+});
+export type CompanyPayments = z.infer<typeof companyPaymentsSchema>;
+
+
 export const companySchema = z.object({
   id: z.string().uuid(), slug: z.string(), name: z.string(), brandName: z.string().optional(), registrationCode: z.string(),
   category: z.string(), municipality: z.string(), tagline: z.string(), description: z.string(),

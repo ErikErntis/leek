@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect, notFound } from 'next/navigation';
-import { companyListSchema, companyPackageStateSchema, packageSettingsDocumentSchema, privateCompanySchema } from '@leek/contracts';
+import { companyListSchema, companyPackageStateSchema, companyPaymentsSchema, packageSettingsDocumentSchema, privateCompanySchema } from '@leek/contracts';
 export async function adminFetch(path:string) {
  const cookie=(await headers()).get('cookie')??'';
  if(!cookie)redirect('/logi-sisse');
@@ -20,6 +20,11 @@ export async function getCompany(id: string) {
  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
  const response = await adminFetch(`/v1/admin/companies/${id}`);
  return { company: privateCompanySchema.parse(response), assignment: companyPackageStateSchema.parse(response) };
+}
+export async function getCompanyPayments(id: string, page: number) {
+ await requireAdmin();
+ if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+ return companyPaymentsSchema.parse(await adminFetch(`/v1/admin/companies/${id}/payments?page=${page}`));
 }
 export const statusNames:Record<string,string>={pending:'Ootel',published:'Kinnitatud',rejected:'Tagasi lükatud',draft:'Mustand'};
 export const getPackageSettings = cache(async () => {

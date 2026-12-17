@@ -89,6 +89,40 @@ test('company submission and admin review enforce ownership, privacy, status, qu
     assert.equal((await client.query('SELECT id FROM billing_checkouts WHERE id=$1', [checkout!.id])).rows.length, 1);
     await client.query('DELETE FROM billing_checkouts WHERE id=$1', [checkout!.id]);
 
+    const paymentPath = `/v1/admin/companies/${rejectedId}/payments`;
+    assert.equal((await request(paymentPath)).status, 401);
+    assert.equal((await request(paymentPath, undefined, owner)).status, 403);
+    assert.equal((await request(`${paymentPath}?page=-1`, undefined, admin)).status, 400);
+    assert.equal((await request('/v1/admin/companies/00000000-0000-4000-8000-000000000000/payments', undefined, admin)).status, 404);
+    const emptyPayments = await request(paymentPath, undefined, admin);
+    assert.equal(emptyPayments.status, 200);
+    assert.equal(emptyPayments.headers.get('Cache-Control'), 'no-store');
+    assert.deepEqual(await emptyPayments.json(), { items: [], hasMore: false });
+
+    await db.insert(schema.billingCheckouts).values(Array.from({ length: 21 }, (_, index) => ({
+      companyId: rejectedId, plan: 'employer' as const, amount: 15000 + index,
+      status: index === 20 ? 'paid' : 'expired',
+      stripeSessionId: `cs_test_ledger_${index}`,
+      createdAt: new Date(Date.UTC(2026, 10, 1 + index)),
+      paidAt: index === 20 ? new Date('2026-11-21T10:00:00Z') : null,
+    })));
+    const firstPage = await (await request(paymentPath, undefined, admin)).json();
+    assert.equal(firstPage.hasMore, true);
+    assert.equal(firstPage.items.length, 20);
+    const { id: paymentId, ...lastPayment } = firstPage.items[0];
+    assert.ok(paymentId);
+    assert.deepEqual(lastPayment, {
+      plan: 'employer', amount: 15020, status: 'paid', stripeSessionId: 'cs_test_ledger_20',
+      createdAt: '2026-11-21T00:00:00.000Z', paidAt: '2026-11-21T10:00:00.000Z',
+    });
+    const olderPayments = await (await request(`${paymentPath}?page=2`, undefined, admin)).json();
+    assert.equal(olderPayments.hasMore, false);
+    assert.deepEqual(olderPayments.items.map((payment: { amount: number }) => payment.amount), [15000]);
+    assert.deepEqual(await (await request(`/v1/admin/companies/${id}/payments`, undefined, admin)).json(), {
+      items: [], hasMore: false,
+    });
+    assert.equal((await request(`/v1/my/companies/${rejectedId}/payments`, undefined, owner)).status, 404);
+
     const removed = await Promise.all([
       request(deletion, companyCode, admin, adminOrigin),
       request(deletion, companyCode, admin, adminOrigin),

@@ -32,3 +32,12 @@
   color: #152521;
 }
 .company-package-panel select:focus { outline: 2px solid #204e3c; outline-offset: 2px; }
+
+.company-payments { margin-top: 25px; }
+.company-payments .table-wrap { padding: 0; }
+.company-payment-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.company-payment-reference { min-width: 150px; max-width: 260px; overflow-wrap: anywhere; }
+.company-payment-reference code { font-size: .85em; }
+.badge[data-payment-status=pending] { background: #f7edda; color: #815d20; }
+.badge[data-payment-status=paid] { background: #e7efdf; color: #3d6231; }
+.badge[data-payment-status=failed] { background: #faeae5; color: #a14932; }

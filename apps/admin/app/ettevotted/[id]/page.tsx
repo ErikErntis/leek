@@ -1,13 +1,21 @@
+import { companyPaymentsPageSchema } from '@leek/contracts';
 import { WorkspaceShell } from '@leek/ui';
-import { getCompany, getPackageSettings, statusNames } from '../../../lib/data';
+import { getCompany, getCompanyPayments, getPackageSettings, statusNames } from '../../../lib/data';
 import { AdminLogout } from '../../../components/admin-auth';
 import { CompanyDeleteForm } from '../../../components/company-delete-form';
 import { CompanyPackageForm } from '../../../components/company-package-form';
+import { CompanyPaymentsPanel } from '../../../components/company-payments';
 import { ReviewForm } from '../../../components/review-form';
 
-export default async function CompanyDetail({ params }: { params: Promise<{ id: string }> }) {
-  const [{ company, assignment }, { plans }] = await Promise.all([
-    getCompany((await params).id), getPackageSettings(),
+export default async function CompanyDetail({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ makseteLeht?: string | string[] }>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const input = companyPaymentsPageSchema.safeParse(query.makseteLeht);
+  const paymentPage = input.success ? input.data : 1;
+  const [{ company, assignment }, { plans }, payments] = await Promise.all([
+    getCompany(id), getPackageSettings(), getCompanyPayments(id, paymentPage),
   ]);
   const contact = company.contact;
   const companyDetails = [
@@ -68,5 +76,6 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
           </section>}
       </div>
     </div>
+    <CompanyPaymentsPanel id={id} page={paymentPage} payments={payments} plans={plans} />
   </WorkspaceShell>;
 }
