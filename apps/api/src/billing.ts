@@ -27,6 +27,19 @@ function diagnosticToken(value: unknown, format: RegExp) {
   return typeof value === 'string' && value.length <= 120 && format.test(value) ? value : null;
 }
 
+function checkoutDiagnosticMessage(value: unknown) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/https?:\/\/[^\s"'<>]+/gi, '[URL]')
+    .replace(/[^\s<>"']+@[^\s<>"']+/g, '[email]')
+    .replace(/\b(?:sk|rk|pk|whsec|acct|cus|pi|cs|ch|pm|tok|seti)_[a-z0-9_-]+/gi, '[Stripe value]')
+    .replace(/\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/gi, '[ID]')
+    .replace(/\b(?:\d[ -]?){8,}\b/g, '[number]')
+    .replace(/[\s\x00-\x1f\x7f]+/g, ' ')
+    .trim()
+    .slice(0, 300);
+}
+
 export function createBilling(db: Database, transport: typeof fetch = fetch) {
   async function stripe(path: string, body?: URLSearchParams, key?: string) {
     if (!process.env.STRIPE_SECRET_KEY) fail('Maksmine pole veel seadistatud. Saad jätkata tasuta paketiga.');
@@ -36,18 +49,22 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
     });
     if (!response.ok) {
       const result = await response.json().catch(() => null) as {
-        error?: { type?: unknown; code?: unknown; param?: unknown };
+        error?: { type?: unknown; code?: unknown; param?: unknown; message?: unknown };
       } | null;
       const operation = path === 'checkout/sessions' ? 'checkout.create'
         : path.endsWith('/expire') ? 'checkout.expire' : 'checkout.retrieve';
-      // Stripe error messages and bodies can contain customer or payment details.
       const diagnostics = [
         diagnosticToken(result?.error?.type, /^[a-z_]+$/),
         diagnosticToken(result?.error?.code, /^[a-z0-9_]+$/),
         diagnosticToken(result?.error?.param, /^[a-z0-9_]+(?:\[[a-z0-9_]*\])*$/),
         diagnosticToken(response.headers.get('request-id'), /^req_[a-zA-Z0-9]+$/),
       ].filter(Boolean).join(' ');
-      throw new Error(`Stripe request failed: ${response.status} (${operation})${diagnostics ? ` ${diagnostics}` : ''}`);
+      // Only surface the provider's explanation for a generic create rejection.
+      const reason = operation === 'checkout.create' && response.status === 400 &&
+        result?.error?.type === 'invalid_request_error' && !result.error.code && !result.error.param
+        ? checkoutDiagnosticMessage(result.error.message)
+        : '';
+      throw new Error(`Stripe request failed: ${response.status} (${operation})${diagnostics ? ` ${diagnostics}` : ''}${reason ? ` — ${reason}` : ''}`);
     }
     return await response.json() as { id: string; url: string; status: string; payment_status: string; amount_total: number; currency: string; client_reference_id: string; success_url?: string };
   }

@@ -24,12 +24,14 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
   await db.insert(schema.memberships).values({userId:user!.id,companyId:company!.id,role:'owner'});
   const sessions=new Map<string,{id:string;url:string;status:string;success_url:string}>();let requests=0;
   const quotes: { amount: string | null; name: string | null }[] = [];
-  let rejectCheckout = false;
+  let rejectCheckout: 'parameter' | 'generic' | null = null;
   const transport:typeof fetch=async(url,init)=>{
    const path=String(url).split('/v1/')[1]!;
    if(path==='checkout/sessions'){
     if (rejectCheckout) return Response.json({
-     error: { type: 'invalid_request_error', code: 'parameter_invalid_integer', param: 'line_items[0][price_data][unit_amount]', message: 'customer@example.test' },
+     error: rejectCheckout === 'parameter'
+      ? { type: 'invalid_request_error', code: 'parameter_invalid_integer', param: 'line_items[0][price_data][unit_amount]', message: 'customer@example.test' }
+      : { type: 'invalid_request_error', message: 'No compatible payment method. See https://example.test/payment?token=private for acct_Test123.\nEmail customer@example.test.' },
     }, { status: 400, headers: { 'Request-Id': 'req_Test123' } });
     const body = new URLSearchParams(String(init?.body));
     assert.equal([...body.keys()].some(key => key.startsWith('payment_method_types') || key.startsWith('automatic_payment_methods')), false);
@@ -43,12 +45,16 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
   await assert.rejects(billing.checkout(uid,id),/kinnitamist/);
   await client.query("UPDATE companies SET status='published' WHERE id=$1",[id]);
   await assert.rejects(billing.checkout('00000000-0000-4000-8000-000000000000',id),/ei leitud/);
-  rejectCheckout = true;
+  rejectCheckout = 'parameter';
   await assert.rejects(billing.checkout(uid, id), {
    message: 'Stripe request failed: 400 (checkout.create) invalid_request_error parameter_invalid_integer line_items[0][price_data][unit_amount] req_Test123',
   });
+  rejectCheckout = 'generic';
+  await assert.rejects(billing.checkout(uid, id), {
+   message: 'Stripe request failed: 400 (checkout.create) invalid_request_error req_Test123 — No compatible payment method. See [URL] for [Stripe value]. Email [email]',
+  });
   assert.equal((await db.select().from(schema.billingCheckouts)).length, 0);
-  rejectCheckout = false;
+  rejectCheckout = null;
   const checkout=await billing.checkout(uid,id);assert.match(checkout.url,/checkout.stripe.com/);assert.equal((await billing.overview(uid)).companies[0]!.plan,'free');
   assert.deepEqual(await billing.checkout(uid,id),checkout);assert.equal(requests,1);
   await billing.choose(uid,id,'free');assert.equal(sessions.get('cs_test_1')!.status,'expired');assert.equal((await billing.overview(uid)).companies[0]!.requestedPlan,'free');assert.equal((await billing.overview(uid)).companies[0]!.currentSubscription,1);assert.equal((await billing.overview(uid)).companies[0]!.preferredSubscription,2);await client.exec(billingMigration);assert.equal((await billing.overview(uid)).companies[0]!.currentSubscription,1);assert.equal((await billing.overview(uid)).companies[0]!.preferredSubscription,2);
