@@ -24,9 +24,13 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
   await db.insert(schema.memberships).values({userId:user!.id,companyId:company!.id,role:'owner'});
   const sessions=new Map<string,{id:string;url:string;status:string;success_url:string}>();let requests=0;
   const quotes: { amount: string | null; name: string | null }[] = [];
+  let rejectCheckout = false;
   const transport:typeof fetch=async(url,init)=>{
    const path=String(url).split('/v1/')[1]!;
    if(path==='checkout/sessions'){
+    if (rejectCheckout) return Response.json({
+     error: { type: 'invalid_request_error', code: 'parameter_invalid_integer', param: 'line_items[0][price_data][unit_amount]', message: 'customer@example.test' },
+    }, { status: 400, headers: { 'Request-Id': 'req_Test123' } });
     const body=new URLSearchParams(String(init?.body));quotes.push({ amount: body.get('line_items[0][price_data][unit_amount]'), name: body.get('line_items[0][price_data][product_data][name]') });assert.ok(body.get('success_url')?.startsWith('https://web.test/portaal/pakett?'));assert.ok(body.get('cancel_url')?.startsWith('https://web.test/portaal/pakett?'));
     const id=`cs_test_${++requests}`;const session={id,url:`https://checkout.stripe.com/c/pay/${id}`,status:'open',success_url:body.get('success_url')!};sessions.set(id,session);return Response.json(session);
    }
@@ -37,6 +41,12 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
   await assert.rejects(billing.checkout(uid,id),/kinnitamist/);
   await client.query("UPDATE companies SET status='published' WHERE id=$1",[id]);
   await assert.rejects(billing.checkout('00000000-0000-4000-8000-000000000000',id),/ei leitud/);
+  rejectCheckout = true;
+  await assert.rejects(billing.checkout(uid, id), {
+   message: 'Stripe request failed: 400 (checkout.create) invalid_request_error parameter_invalid_integer line_items[0][price_data][unit_amount] req_Test123',
+  });
+  assert.equal((await db.select().from(schema.billingCheckouts)).length, 0);
+  rejectCheckout = false;
   const checkout=await billing.checkout(uid,id);assert.match(checkout.url,/checkout.stripe.com/);assert.equal((await billing.overview(uid)).companies[0]!.plan,'free');
   assert.deepEqual(await billing.checkout(uid,id),checkout);assert.equal(requests,1);
   await billing.choose(uid,id,'free');assert.equal(sessions.get('cs_test_1')!.status,'expired');assert.equal((await billing.overview(uid)).companies[0]!.requestedPlan,'free');assert.equal((await billing.overview(uid)).companies[0]!.currentSubscription,1);assert.equal((await billing.overview(uid)).companies[0]!.preferredSubscription,2);await client.exec(billingMigration);assert.equal((await billing.overview(uid)).companies[0]!.currentSubscription,1);assert.equal((await billing.overview(uid)).companies[0]!.preferredSubscription,2);

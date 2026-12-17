@@ -23,6 +23,10 @@ export function verifyStripeSignature(raw: string, signature: string, secret: st
   const expected = createHmac('sha256', secret).update(`${timestamp}.${raw}`).digest();
   return fields.filter(x => x[0] === 'v1').some(x => /^[a-f0-9]{64}$/i.test(x[1] ?? '') && timingSafeEqual(expected, Buffer.from(x[1]!, 'hex')));
 }
+function diagnosticToken(value: unknown, format: RegExp) {
+  return typeof value === 'string' && value.length <= 120 && format.test(value) ? value : null;
+}
+
 export function createBilling(db: Database, transport: typeof fetch = fetch) {
   async function stripe(path: string, body?: URLSearchParams, key?: string) {
     if (!process.env.STRIPE_SECRET_KEY) fail('Maksmine pole veel seadistatud. Saad jätkata tasuta paketiga.');
@@ -30,7 +34,21 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
       method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(key ? { 'Idempotency-Key': key } : {}) },
       body, signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) throw new Error(`Stripe request failed: ${response.status}`);
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as {
+        error?: { type?: unknown; code?: unknown; param?: unknown };
+      } | null;
+      const operation = path === 'checkout/sessions' ? 'checkout.create'
+        : path.endsWith('/expire') ? 'checkout.expire' : 'checkout.retrieve';
+      // Stripe error messages and bodies can contain customer or payment details.
+      const diagnostics = [
+        diagnosticToken(result?.error?.type, /^[a-z_]+$/),
+        diagnosticToken(result?.error?.code, /^[a-z0-9_]+$/),
+        diagnosticToken(result?.error?.param, /^[a-z0-9_]+(?:\[[a-z0-9_]*\])*$/),
+        diagnosticToken(response.headers.get('request-id'), /^req_[a-zA-Z0-9]+$/),
+      ].filter(Boolean).join(' ');
+      throw new Error(`Stripe request failed: ${response.status} (${operation})${diagnostics ? ` ${diagnostics}` : ''}`);
+    }
     return await response.json() as { id: string; url: string; status: string; payment_status: string; amount_total: number; currency: string; client_reference_id: string; success_url?: string };
   }
   async function owner(tx: Database, userId: string, id: string) {
