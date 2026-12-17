@@ -5,6 +5,23 @@ export { municipalities } from './locations';
 import { catalogPriceRangeSchema, catalogSortSchema } from './catalog';
 export const planSchema = z.enum(['free', 'visibility', 'employer']);
 export type Plan = z.infer<typeof planSchema>;
+
+const companyPackageExpirySchema = z.iso.datetime().nullable();
+export const companyPackageStateSchema = z.object({
+  plan: planSchema,
+  requestedPlan: planSchema,
+  paidUntil: companyPackageExpirySchema,
+});
+
+export const companyPackageUpdateSchema = z.object({
+  plan: planSchema,
+  paidUntil: companyPackageExpirySchema,
+  expected: companyPackageStateSchema.strict(),
+}).strict().refine(({ plan, paidUntil }) => (plan === 'free') === (paidUntil === null));
+
+export type CompanyPackageState = z.infer<typeof companyPackageStateSchema>;
+export type CompanyPackageUpdate = z.infer<typeof companyPackageUpdateSchema>;
+
 export const companySchema = z.object({
   id: z.string().uuid(), slug: z.string(), name: z.string(), brandName: z.string().optional(), registrationCode: z.string(),
   category: z.string(), municipality: z.string(), tagline: z.string(), description: z.string(),

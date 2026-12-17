@@ -16,7 +16,7 @@ import type { createProfileService } from './company-profile';
 import { profileSaveSchema } from '@leek/contracts';
 import { logError } from './log-error';
 import type { createBilling } from './billing';
-import { packageAmountSchema, packageSettingsDocumentSchema, planSchema } from '@leek/contracts';
+import { companyPackageUpdateSchema, packageAmountSchema, packageSettingsDocumentSchema, planSchema } from '@leek/contracts';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { companySubmissionSchema, reviewDecisionSchema } from '@leek/contracts';
@@ -322,6 +322,18 @@ export function companyRoutes(auth: AuthHandler | undefined, service: ReturnType
   routes.get('/v1/admin/companies/:id', async c => {
     if (!validId(c.req.param('id'))) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
     return c.json(await service!.detail(c.req.param('id')));
+  });
+  routes.post('/v1/admin/companies/:id/plan', async c => {
+    if (!billing) return c.json({ error: 'Paketihaldus pole saadaval.' }, 503);
+    const id = c.req.param('id');
+    if (!validId(id)) return c.json({ error: 'Ettevõtet ei leitud.' }, 404);
+    const input = companyPackageUpdateSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: 'Kontrolli paketti ja kehtivuse lõppu.' }, 400);
+    const result = await billing.setCompanyPackage(id, input.data);
+    if (result.paymentConfirmed) {
+      return c.json({ error: 'Vahepeal laekus Stripe’i makse. Värskenda lehte ja kontrolli aktiveerunud paketti.' }, 409);
+    }
+    return c.json({ ok: true });
   });
   routes.post('/v1/admin/companies/:id/delete', async c => {
     const id = c.req.param('id');

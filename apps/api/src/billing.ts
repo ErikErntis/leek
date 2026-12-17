@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, sql, eq, desc, inArray, lte } from 'drizzle-orm';
 import { companies, memberships, billingCheckouts, type createDatabase } from '@leek/db';
-import { defaultPackageSettings, pricingPlanIds, type PackageSettings, type Plan } from '@leek/contracts';
+import { defaultPackageSettings, pricingPlanIds, type CompanyPackageUpdate, type PackageSettings, type Plan } from '@leek/contracts';
 import { readPackageSettings, savePackageSettings } from './package-settings';
 import { CompanyError } from './company-service';
 import { logError } from './log-error';
@@ -76,6 +76,28 @@ export function createBilling(db: Database, transport: typeof fetch = fetch) {
     packageSettings: () => readPackageSettings(db),
     savePackageSettings: (userId: string, version: number, plans: PackageSettings) =>
       savePackageSettings(db, userId, version, plans),
+    async setCompanyPackage(id: string, { plan, paidUntil, expected }: CompanyPackageUpdate) {
+      return db.transaction(async raw => {
+        const tx = raw as unknown as Database;
+        const [company] = await tx.select().from(companies).where(eq(companies.id, id)).for('update');
+        if (!company) throw new CompanyError(404, 'Ettevõtet ei leitud.');
+        if (company.status !== 'published') fail('Paketti saab hallata pärast ettevõtte kinnitamist.');
+        if (company.plan !== expected.plan || company.requestedPlan !== expected.requestedPlan ||
+            (company.paidUntil?.toISOString() ?? null) !== expected.paidUntil) {
+          fail('Ettevõtte pakett on vahepeal muutunud. Värskenda lehte ja kontrolli valikut.');
+        }
+        const now = new Date();
+        const until = paidUntil === null ? null : new Date(paidUntil);
+        if (until && until <= now) throw new CompanyError(400, 'Vali tulevikus olev kehtivuse lõpp.');
+        // Commit any completed payment before letting an admin override its activation.
+        if (await closePending(tx, id)) return { paymentConfirmed: true };
+        await tx.update(companies).set({
+          plan, requestedPlan: plan, currentSubscription: subscriptionId(plan),
+          paidUntil: until, featured: plan === 'employer', updatedAt: now,
+        }).where(eq(companies.id, id));
+        return { paymentConfirmed: false };
+      });
+    },
     async overview(userId: string) {
       let rows = await db.select({ company: companies }).from(memberships).innerJoin(companies, eq(memberships.companyId, companies.id)).where(and(eq(memberships.userId, userId), eq(memberships.role, 'owner'))).orderBy(desc(companies.createdAt));
       const failedChecks = new Set<string>();

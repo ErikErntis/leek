@@ -14,7 +14,8 @@ export function createCompanyService(db: Database) {
     const [company] = await db.select().from(companies).where(eq(companies.id, id));
     if (!company) throw new CompanyError(404, 'Ettevõtet ei leitud.');
     const [contact] = await db.select().from(companyContacts).where(eq(companyContacts.companyId, id));
-    return privateCompanySchema.parse({ ...company, createdAt: company.createdAt.toISOString(), reviewedAt: company.reviewedAt?.toISOString() ?? null, contact: contact ?? null });
+    const info = privateCompanySchema.parse({ ...company, createdAt: company.createdAt.toISOString(), reviewedAt: company.reviewedAt?.toISOString() ?? null, contact: contact ?? null });
+    return { info, paidUntil: company.paidUntil?.toISOString() ?? null };
   }
   return {
     notifications: (userId: string, admin: boolean, ids?: string[]) => notifications(db, userId, admin, ids),
@@ -63,9 +64,12 @@ export function createCompanyService(db: Database) {
     async ownDetail(userId: string, id: string) {
       const [member] = await db.select().from(memberships).where(and(eq(memberships.userId, userId), eq(memberships.companyId, id)));
       if (!member) throw new CompanyError(404, 'Ettevõtet ei leitud.');
-      return detail(id);
+      return (await detail(id)).info;
     },
-    detail,
+    async detail(id: string) {
+      const { info, paidUntil } = await detail(id);
+      return { ...info, paidUntil };
+    },
     async list(status: 'pending' | 'published' | 'rejected' | 'all', offset: number) {
       const rows = await db.select({ id: companies.id, slug: companies.slug, name: companies.name, category: companies.category, municipality: companies.municipality, status: companies.status, requestedPlan: companies.requestedPlan, createdAt: companies.createdAt }).from(companies)
         .where(status === 'all' ? undefined : eq(companies.status, status)).orderBy(desc(companies.createdAt), desc(companies.id)).limit(41).offset(offset);
@@ -96,7 +100,7 @@ export function createCompanyService(db: Database) {
       const [updated] = await db.update(companies).set({ profileVersion: sql`${companies.profileVersion} + 1`, status: decision === 'approve' ? 'published' : 'rejected', reviewNote: note, reviewedBy: adminId, reviewedAt: new Date(), updatedAt: new Date() })
         .where(and(eq(companies.id, id), eq(companies.status, 'pending'))).returning({ id: companies.id });
       if (!updated) throw new CompanyError(409, 'Ettevõte on juba üle vaadatud või seda ei leitud. Värskenda lehte.');
-      return detail(id);
+      return (await detail(id)).info;
     },
   };
 }

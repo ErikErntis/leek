@@ -92,6 +92,57 @@ test('package ownership, approval, checkout reuse, verified payment, replay, fre
    id: 'cs_test_5', payment_status: 'paid', amount_total: 6490, currency: 'eur', client_reference_id: quotedCheckout!.id,
   } } });
   assert.equal((await billing.overview(uid)).companies[0]!.plan, 'visibility');
+  const assignmentPath = `/v1/admin/companies/${id}`;
+  const readAssignment = async () => {
+   const { plan, requestedPlan, paidUntil } = await (await app.request(assignmentPath, { headers: { cookie: 'admin' } })).json();
+   return { plan, requestedPlan, paidUntil };
+  };
+  const assign = (expected: Awaited<ReturnType<typeof readAssignment>>, plan: string, paidUntil: string | null, cookie = 'admin') =>
+   app.request(`${assignmentPath}/plan`, {
+    method: 'POST', headers: { cookie, origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ expected, plan, paidUntil }),
+   });
+  const paidAssignment = await readAssignment();
+  const expiry = new Date(Date.now() + 90 * 86400000).toISOString();
+  assert.equal((await assign(paidAssignment, 'employer', expiry, '')).status, 401);
+  assert.equal((await assign(paidAssignment, 'employer', expiry, 'owner')).status, 403);
+  assert.equal((await assign(paidAssignment, 'employer', null)).status, 400);
+  assert.equal((await assign(paidAssignment, 'employer', new Date(0).toISOString())).status, 400);
+  assert.equal((await assign(paidAssignment, 'employer', expiry)).status, 200);
+  const upgraded = await readAssignment();
+  assert.deepEqual(upgraded, { plan: 'employer', requestedPlan: 'employer', paidUntil: expiry });
+  assert.equal((await billing.overview(uid)).companies[0]!.currentSubscription, 3);
+  assert.equal((await db.select().from(schema.companies))[0]!.featured, true);
+  assert.equal((await assign(paidAssignment, 'free', null)).status, 409);
+  assert.equal((await assign(upgraded, 'free', null)).status, 200);
+  assert.deepEqual(await readAssignment(), { plan: 'free', requestedPlan: 'free', paidUntil: null });
+  assert.equal((await billing.overview(uid)).companies[0]!.currentSubscription, 1);
+  assert.equal((await db.select().from(schema.companies))[0]!.featured, false);
+  assert.equal(requests, 5);
+
+  await client.query("UPDATE companies SET status='pending' WHERE id=$1", [id]);
+  assert.equal((await assign(await readAssignment(), 'employer', expiry)).status, 409);
+  await client.query("UPDATE companies SET status='published' WHERE id=$1", [id]);
+  await billing.choose(uid, id, 'visibility');
+  await billing.checkout(uid, id, 'visibility');
+  assert.equal((await assign(await readAssignment(), 'employer', expiry)).status, 200);
+  assert.equal(sessions.get('cs_test_6')!.status, 'expired');
+  assert.equal((await readAssignment()).plan, 'employer');
+
+  assert.equal((await assign(await readAssignment(), 'free', null)).status, 200);
+  await billing.choose(uid, id, 'visibility');
+  await billing.checkout(uid, id, 'visibility');
+  const [settled] = await db.select().from(schema.billingCheckouts)
+   .where((await import('drizzle-orm')).eq(schema.billingCheckouts.stripeSessionId, 'cs_test_7'));
+  Object.assign(sessions.get('cs_test_7')!, {
+   status: 'complete', payment_status: 'paid', amount_total: settled!.amount,
+   currency: 'eur', client_reference_id: settled!.id,
+  });
+  assert.equal((await assign(await readAssignment(), 'employer', expiry)).status, 409);
+  assert.equal((await readAssignment()).plan, 'visibility');
+  const paid = await db.select().from(schema.billingCheckouts)
+   .where((await import('drizzle-orm')).eq(schema.billingCheckouts.status, 'paid'));
+  assert.equal(paid.length, 3);
   const transfer=createPortalTransfer(db);const {code}=await transfer.issue('__Secure-leek.session_token=signed; other=secret');assert.match(code,/^[a-f0-9]{64}$/);assert.equal(await transfer.redeem(code),'__Secure-leek.session_token=signed');assert.equal(await transfer.redeem(code),undefined);
   const expired=await transfer.issue('leek.session_token=signed');await client.exec("UPDATE portal_tickets SET expires_at=now()-interval '1 second'");assert.equal(await transfer.redeem(expired.code),undefined);
   const raw=JSON.stringify(event);const timestamp=Math.floor(Date.now()/1000);const signature=createHmac('sha256','secret').update(`${timestamp}.${raw}`).digest('hex');

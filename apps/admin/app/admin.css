@@ -20,3 +20,15 @@
 .package-settings-grid legend { font-size: 16px; font-weight: 700; padding: 0; }
 .package-settings-grid input[readonly] { background: #f4f6f1; }
 .package-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+.company-package-panel select {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  border: 1px solid #d7dfcf;
+  border-radius: 6px;
+  padding: 12px;
+  background: white;
+  color: #152521;
+}
+.company-package-panel select:focus { outline: 2px solid #204e3c; outline-offset: 2px; }
